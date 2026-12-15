@@ -1,0 +1,119 @@
+# Learners Meet Optimizers
+
+**Equilibrium, deterrence and extortion in algorithmic pricing.**
+
+Independent Q-learning pricing algorithms are known to sustain supra-competitive prices ([Calvano et al., 2020](https://doi.org/10.1257/aer.20190623)). This repository asks two game-theoretic questions about that result:
+
+1. Is the learned collusion an equilibrium of the game the firms play?
+2. Does it survive a competitor that *optimizes* instead of learning?
+
+The firms condition only on last period's prices. A best response to any fixed rival strategy is therefore a finite Markov decision process (225 states) that can be solved exactly. This makes exact equilibrium tests and exact optimizers possible. The repository contains the full replication, every experiment, saved session and summary results, the figures, and the paper.
+
+## Main findings
+
+At δ = 0.95 with 15 prices (1,000 sessions each). Profit gain Δ: 0 = competitive (Nash), 1 = monopoly.
+
+| Market | Collusion Δ | Mean price | Learner | Rival | NE on the cycle | SPE |
+|---|---|---|---|---|---|---|
+| Q-learner vs Q-learner | 0.85 | 1.79 | 0.85 | 0.85 | ≤ 0.3% | 0% |
+| Q-learner vs reactive optimizer (re-optimizes every 10⁴ periods) | 0.71 | 1.71 | 0.72 | 0.71 | 65% | 0% |
+| Q-learner vs planning optimizer (commits, anticipating the learner) | 0.86 | 1.85 | −0.03 | 1.74 | – | – |
+| Optimizer vs optimizer (alternating exact best responses) | 0.14 | near Nash | – | – | 99.7% | 99.7% |
+
+Nash price 1.473, monopoly (joint-profit) price 1.925.
+
+The two equilibrium tests differ in the starting states they cover:
+
+- **NE on the cycle:** no deviation of any length, through any states, pays from any state of long-run play.
+- **SPE (subgame perfect):** the same holds from every one of the 225 states.
+
+Both are exact computations, and both test against all deviations, because a best response to a one-period-memory rival is a Markov decision process.
+
+- **Learned collusion is almost never an equilibrium.**
+  - In the baseline sample of 1,000 pairs of Q-learners, 491 pass the on-path test used in the literature, but none is a Nash equilibrium on its limit cycle and none is subgame perfect (3 of 1,000 pass the NE test in a second sample). On a 100-price grid, 70% pass the on-path test and none the NE test.
+  - Exploiting a frozen learner moves profit to the exploiter (1.34 vs 0.08; 0.10 averaged over both firms). The mean price barely moves (1.78 vs 1.79), and consumer surplus rises only from 0.434 to 0.463 (competitive level 0.715).
+- **Reactive optimizers don't restore competition.**
+  - A learner facing a firm that keeps best-responding settles at Δ ≈ 0.71–0.72 on every grid from 15 to 100 prices (δ = 0.95). The pair is often a Nash equilibrium on the cycle (65% at 15 prices) but almost never subgame perfect, because the learner's actions at states it stopped visiting are not optimized.
+  - The learner acquires a deterrent it lacks in self-play. Its *coercion index* rises from 0.11 to 0.72.
+- **Planning optimizers extort.**
+  - A firm that commits to a strategy while anticipating the learner's best response reaches Δ = 1.74 at δ = 0.95 and holds the learner near Nash profit. Prices rise.
+  - For *match-or-punish* rules and an extension with a separate exit price (*match–punish–exit* rules), exact conditions under which the learner complies and returns after a deviation are derived and verified against exact best responses for every rule in both families (3,375 and 47,250 rules).
+  - Exit rules, which let the learner leave punishment at a price other than the target, beat match-or-punish rules at moderate δ (1.14 vs 0.97 at δ = 0.4) and reach the bound for constant-path commitments at most δ; chaining several low leader prices in one-period memory as a multi-step punishment counter reaches that bound at δ = 0.65 and 0.90 as well. A commitment with a two-period cycle can exceed that bound. The best one-period-memory commitment remains open.
+- **At δ = 0.95 and with Q-learners, only two optimizers approach the competitive level** (Δ = 0.04–0.14 in every market, at subgame-perfect equilibria). At low δ a learner facing a reactive optimizer also prices near the stage Nash equilibrium.
+- **Beyond Q-learning:**
+  - Extortion carries over to an actor-critic learner.
+  - The deterrent does so only from a favourable starting point. From a flat start, an optimizer drives the actor-critic to competition (Δ = 0.01–0.07).
+
+![Robustness across markets](figures/S1_robustness.png)
+
+![Optimal commitment against a best-responding learner](figures/T1_extortion_theory.png)
+
+## Repository layout
+
+```
+src/                 code (run every command from the repository root)
+  calvano.py         market, compiled Q-learning kernel, exact best responses, equilibrium tests
+  run.py             replication of Calvano et al. (2020): baseline and (alpha, beta) grid
+  extension.py       exploitation and re-learning experiments
+  novelty.py         equilibrium audit: validation, discount factor, rival types, learning trajectory
+  pilot_coercion.py  optimal exploitation of frozen learners; alternating exact best responses
+  pilot_scratch.py   Q-learner vs reactive optimizer from scratch (update interval, delta, starting point)
+  paper_suite.py     robustness across markets; planning optimizer (commitment search)
+  gaps.py            commitment theory, match-punish-exit rules; actor-critic experiments
+  actor_critic.py    tabular softmax actor-critic learner
+  spe_check.py       equilibrium status of every reported profile: NE on the cycle and SPE
+  figures.py         figure style (IEEE column widths)
+results/             saved outputs (one row per session, plus summaries for the (alpha, beta) grid and 50/100-price SPE re-checks)
+figures/             every figure, PDF and PNG
+paper/               the paper (LaTeX source, figures, PDF)
+docs/experiments.md  full guide: every command, run time and result table
+```
+
+## Quick start
+
+```bash
+git clone https://github.com/m-djawadi/learners-meet-optimizers.git
+cd learners-meet-optimizers
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python src/run.py baseline        # replication of Calvano et al., 1,000 sessions, about 1 minute on 8 cores
+```
+
+## Reproducing the paper
+
+All seeds are fixed. In our checks, rerunning a sample of every command with the same seeds reproduced the saved results to the last digit (tested with Python 3.13, NumPy 2.5, Numba 0.68, SciPy 1.18, Matplotlib 3.11). Times are for an 8–10 core laptop.
+
+| Paper section | Command | Time |
+|---|---|---|
+| IV Replication | `python src/run.py baseline` and `python src/run.py grid` | ~1 min, ~3 min |
+| V Equilibrium audit | `python src/novelty.py all` and `python src/extension.py run` (checks: `--eps0 0.05`, `--eps0 0.2`) | ~2 min, ~1 min each |
+| VI Reactive optimizers | `python src/pilot_coercion.py` | seconds |
+| | `python src/pilot_scratch.py --sessions 1000 --K 1000 10000 100000 0` | ~15 s |
+| | `python src/pilot_scratch.py --sessions 300 --delta 0 0.3 0.45 0.65 0.8 --out pilot_scratch_delta` | seconds |
+| | `python src/pilot_scratch.py --sessions 300 --init calvano flat --selfplay --out pilot_scratch_init` | ~1 min |
+| | `python src/paper_suite.py grid` (15, 25, 50 prices; μ = 0.1, 0.5; add `--fresh` to recompute markets already saved) | ~15 min |
+| | `python src/paper_suite.py grid --grids 100 --mus 0.25 --sessions 300` | ~2.5 h |
+| VII Planning optimizer | `python src/paper_suite.py commit`, `python src/gaps.py theory` and `python src/gaps.py exit` | ~1 min, seconds, ~3 min |
+| VIII Actor-critic | `python src/gaps.py ac` | ~2 min |
+| NE and SPE shares | `python src/spe_check.py all`, then `python src/spe_check.py markets --grids 50 --mus 0.25` and `python src/spe_check.py markets --grids 100 --mus 0.25 --sessions 300` | ~5 + 10 min + 2 h |
+| Figures and tables (after the simulations) | `python src/run.py figures`, `python src/extension.py figures`, `python src/novelty.py figures`, `python src/paper_suite.py figures`, `python src/gaps.py figures` | seconds |
+
+Use `--workers N` to set the number of processes. Long runs show a progress bar, and `paper_suite.py grid` resumes where it stopped if interrupted. [`docs/experiments.md`](docs/experiments.md) describes every experiment and gives all result tables.
+
+## The paper
+
+[`paper/main.pdf`](paper/main.pdf) is built from [`paper/main.tex`](paper/main.tex) (IEEE two-column). To compile it, upload the `paper/` folder to Overleaf, or run `pdflatex main.tex` twice with a TeX distribution that includes `IEEEtran`.
+
+## Citation
+
+If you use this code, please cite it as in [`CITATION.cff`](CITATION.cff):
+
+> M. Javadi, *Learners Meet Optimizers: Equilibrium, Deterrence and Extortion in Algorithmic Pricing*, 2026. https://github.com/m-djawadi/learners-meet-optimizers
+
+## License
+
+The code is released under the MIT License (see [`LICENSE`](LICENSE)). The paper, figures and results are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Acknowledgements
+
+This work began as a course project for ECE1657 *Game Theory and Evolutionary Games* at the University of Toronto. The market model and learning protocol follow Calvano, Calzolari, Denicolò and Pastorello (2020).

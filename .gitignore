@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.nbi
+*.nbc
+.venv/
+venv/
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# partial outputs of interrupted runs
+results/*_partial_*.csv

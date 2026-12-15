@@ -1,0 +1,12 @@
+
+P1  EXACT REPLY TO A FROZEN LEARNED STRATEGY   (1000 converged sessions, 70s)
+    learned pair before replacement : gain 0.849, exploitability 15.9%
+    from the learned cycle state   : learner 0.095, optimal replier 1.337, avg price 1.781; replier gain>0.5 in 100%, joint gain>0.5 in 95%, replier undercuts to <0.1 in 0%
+    from the competitive state     : learner 0.094, optimal replier 1.337, avg price 1.781; replier gain>0.5 in 100%, joint gain>0.5 in 96%, replier undercuts to <0.1 in 0%
+    benchmarks (exact reply to a fixed rule): myopic rule: rule 0.854, replier 0.164, price 1.641; grim trigger: rule 1.000, replier 1.000, price 1.931; always Nash: rule -0.024, replier -0.024, price 1.466
+
+P2  RATIONAL POLISHING (alternating exact best responses, max 60 rounds)
+    from learned  pairs (n=1000): equilibrium 100%, cycle 0% | at the equilibrium: gain 0.142 (median 0.117), gain>0.5 in 5%, max exploitability -3.7e-14, SPE 100%, rounds 3.9
+    from random   pairs (n=300): equilibrium 100%, cycle 0% | at the equilibrium: gain 0.161 (median 0.117), gain>0.5 in 7%, max exploitability -6.4e-13, SPE 100%, rounds 3.9
+    from myopic   pairs (n=1): equilibrium 100%, cycle 0% | at the equilibrium: gain 0.117 (median 0.117), gain>0.5 in 0%, max exploitability -4.0e-12, SPE 100%, rounds 3.0
+    learned -> equilibrium: gain before 0.850, after 0.142

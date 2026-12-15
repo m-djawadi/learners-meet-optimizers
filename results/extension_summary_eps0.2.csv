@@ -1,0 +1,43 @@
+experiment,quantity,mean,ci95
+baseline,profit gain (both firms),0.8493862366530466,0.007078633668605111
+baseline,exact-BR gain of firm 1 (%),16.030683482802807,0.5788288857031846
+baseline,"exact-BR gain, mean of both firms (%)",15.902147690808677,0.4097676326896877
+X1 static,profit gain exploiter (firm 1),1.3397357831695218,0.017566268828720127
+X1 static,profit gain rival (firm 2),0.08152697280827008,0.026300528784584137
+X1 static,profit gain (both firms),0.710631377988896,0.011036259481643926
+X1 static,price exploiter,1.6849738730780701,0.005539809591572677
+X1 static,price rival,1.875778595226172,0.0045780859054040625
+benchmark,consumer surplus at the Nash price,0.7150977112442373,0.0
+baseline,consumer surplus,0.4337466911938881,0.003558297647051049
+X1 static,consumer surplus,0.4631477828382094,0.00367586431765255
+X1 static,consumer surplus change vs baseline (paired),0.029401091644321347,0.004782870403741688
+X2 commitment,consumer surplus,0.49770248090275826,0.003804536242063359
+C control,consumer surplus,0.4572591362456325,0.0039046925945556104
+X2 commitment,profit gain committed firm 1,0.013455495889275172,0.022794728527741007
+X2 commitment,profit gain re-learning firm 2,1.2528447014470563,0.019026158617586334
+X2 commitment,profit gain (both firms),0.6331500986681656,0.011209246063198664
+C control,profit gain (both firms),0.8000397054045514,0.008484561056989987
+X3 round 1,profit gain at shock: exploiter,1.3397357831695218,0.017566268828720127
+X3 round 1,profit gain at shock: rival,0.08152697280827008,0.026300528784584137
+X3 round 1,profit gain after re-learning (both),0.8669665702174976,0.006654468212302593
+X3 round 1,share passing the on-path test,0.42,0.03060638022554302
+X3 round 1,"exact-BR gain, mean of both firms (%)",16.27982898329476,0.3938941175733306
+X3 round 1,consumer surplus,0.42456349839129337,0.003468990467945369
+X3 round 2,profit gain at shock: exploiter,1.3520920984887483,0.015950098298329766
+X3 round 2,profit gain at shock: rival,0.0947845211379815,0.025502850032246577
+X3 round 2,profit gain after re-learning (both),0.870356360787182,0.006861885597344197
+X3 round 2,share passing the on-path test,0.378,0.03006868389789203
+X3 round 2,"exact-BR gain, mean of both firms (%)",17.883961340181436,0.3854237134101204
+X3 round 2,consumer surplus,0.4208823162809844,0.0036199176438911555
+X3 round 3,profit gain at shock: exploiter,1.4081334071530835,0.015473951021495883
+X3 round 3,profit gain at shock: rival,0.025809462511717677,0.025563106605776462
+X3 round 3,profit gain after re-learning (both),0.8746453790237404,0.006711980501466383
+X3 round 3,share passing the on-path test,0.354,0.02965454174736555
+X3 round 3,"exact-BR gain, mean of both firms (%)",17.66322365046121,0.38844622213126584
+X3 round 3,consumer surplus,0.4183922031150893,0.0036109252142942166
+X3 round 4,profit gain at shock: exploiter,1.4149487404297574,0.014886425695780857
+X3 round 4,profit gain at shock: rival,0.025066494859346578,0.024675001368811286
+X3 round 4,profit gain after re-learning (both),0.8754718707412622,0.006385050120524665
+X3 round 4,share passing the on-path test,0.36,0.02976559474679837
+X3 round 4,"exact-BR gain, mean of both firms (%)",17.446418974735458,0.37796804405839524
+X3 round 4,consumer surplus,0.41918409193973516,0.003406899863652021
