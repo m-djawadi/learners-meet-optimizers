@@ -1,5 +1,5 @@
 """
-Revision experiments: six short studies that extend the paper. Put this file in src/ and run it from the repository root.
+Revision experiments: seven short studies that extend the paper. Run it from the repository root.
 
   choice    Which algorithm would a firm choose? A symmetric game over {Q-learner, reactive optimizer, planning optimizer} whose
             payoffs are long-run profit gains. Symmetric equilibria, ESS test and replicator dynamics.            (figure R1)
@@ -14,11 +14,16 @@ Revision experiments: six short studies that extend the paper. Put this file in 
             number of random visits as with 15 prices.                                                            (figure R2b)
   bound     How much can ANY deterministic commitment earn? LP bound for every path (constant or cyclic) and every memory,
             against the constant-path bound U(delta) and the best cycles found.
-  beliefs   Why is learned collusion not a Nash equilibrium? The learners' own Q-values against the true values, on and off path.
+  beliefs   Why is learned collusion not a Nash equilibrium? The learners' own Q-values against the true values, on and off path, and a
+            formal test of self-confirming equilibrium: each firm believes that its rival follows its learned play on the cycle and
+            answers any deviation with the minmax price forever. The belief is correct on the path; the test checks that following the
+            cycle is optimal against it at every cycle state, for both firms.
+  robust    How robust is the stable population of `choice`? Bootstrap of the payoff matrix, and a fourth algorithm: forgiving price
+            matching at the joint-profit price, the rule E(13,13,0,0). Uses the saved output of `choice`.
 
 Usage
   python src/revision.py all                                    everything except the 50- and 100-price grids (~30 min on 2 cores)
-  python src/revision.py choice | observe | deter | bound | beliefs   [--sessions 1000] [--workers N]
+  python src/revision.py choice | observe | deter | bound | beliefs | robust   [--sessions 1000] [--workers N]
   python src/revision.py explore --grids 15 25 --sessions 300   (~4 min on 2 cores)
   python src/revision.py explore --grids 50 --sessions 200      (~30 min on 2 cores)
   python src/revision.py explore --grids 100 --sessions 300     (overnight on 8 cores)
@@ -458,20 +463,24 @@ def summary_deter():
 def _beliefs_chunk(seeds):
     cfg, grid, PI, _ = market()
     m, d, out = cfg.m, cfg.delta, []
+    minmax = PI.max(axis=0).min()                          # the rival picks b, the firm best-responds
     for k in seeds:
         g1, g2, s, t, ok, Q1, Q2 = session(k + 13_000_000, QLEARN, cfg, PI)
         cyc = _cycle(g1, g2, s, m)
-        on, off, true_gain, n_dev = [], [], [], 0
+        on, off, true_gain, margin = [], [], [], []
         for g, o, Q, c in ((g1, g2, Q1, cyc), (g2, g1, Q2, (cyc % m) * m + cyc // m)):
             h = _flip(o, m); b = _br(h, PI, d, m)
             V, W = _value(g, h, PI, d, m), _value(b, h, PI, d, m)
             for z in c:
                 on.append(abs(Q[z, g[z]] - V[z]) / V[z])
+                dev = max(PI[a, h[z]] for a in range(m) if a != g[z]) + d / (1 - d) * minmax     # deviate once, minmax forever
+                margin.append((V[z] - dev) / V[z])
                 if b[z] != g[z]:                           # first move of the best deviation: believed value vs true value
                     true = PI[b[z], h[z]] + d * W[b[z] * m + h[z]]
                     off.append((Q[z, b[z]] - true) / true); true_gain.append((true - V[z]) / V[z])
         out.append(dict(seed=k, on_path_max_error=max(on), deviations=len(off), undervalued=float(np.mean([x < 0 for x in off])) if off else np.nan,
-                        off_path_error=float(np.mean(off)) if off else np.nan, deviation_gain=float(np.mean(true_gain)) if off else np.nan))
+                        off_path_error=float(np.mean(off)) if off else np.nan, deviation_gain=float(np.mean(true_gain)) if off else np.nan,
+                        sce_margin=float(min(margin)), ne=evaluate(g1, g2, s, PI, grid, cfg)["ne"]))
     return out
 
 
@@ -487,8 +496,12 @@ def summary_beliefs():
     off = np.array([r["off_path_error"] for r in X])
     print(f"\nBELIEFS  Q vs Q, {len(R)} sessions: the learners' own Q-values against true values")
     print(f"  on the path : every value within 1% of the truth in {np.mean(e < .01):.1%} of sessions, within 5% in {np.mean(e < .05):.1%}")
-    print(f"  off the path: the best deviation is undervalued in {np.mean([r['undervalued'] for r in X]):.1%} of cases, by {-100 * np.median(off):.1f}% (median);"
-          f" it would really gain {100 * np.median([r['deviation_gain'] for r in X]):.1f}%")
+    print(f"  off the path: {len(X)} sessions have a profitable deviation; its first move is undervalued in {np.mean([r['undervalued'] == 1 for r in X]):.1%} of them,"
+          f" by {-100 * np.median(off):.1f}% (median); it would really gain {100 * np.median([r['deviation_gain'] for r in X]):.1f}%")
+    if "sce_margin" in R[0]:
+        g = np.array([r["sce_margin"] for r in R])
+        print(f"  self-confirming equilibrium (belief: minmax forever after any deviation): supported in {int((g >= 0).sum())} of {len(R)} sessions,"
+              f" smallest margin {g.min():.1%} of the path value; Nash equilibrium on the cycle: {int(sum(r['ne'] for r in R))}")
 
 
 # ==================================================================================================== explore
@@ -707,6 +720,50 @@ def summary_choice():
               f" gain {r['ess_gain']:.3f} vs {r['QQ']:.3f} for two learners; CS {r['ess_cs']:.3f} vs {r['qq_cs']:.3f}; replicator -> ESS {r['replicator_to_ess']:.0%}")
 
 
+# ==================================================================================================== robust
+def run_robust(a):
+    """Sampling error of the stable population (bootstrap over sessions) and the entry of a fourth algorithm, at delta = 0.95."""
+    R = [r for r in read("choice_sessions") if r["delta"] == 0.95 and r["fixed_point"] == 1.0]
+    A, _ = payoff_matrix(0.95, R)
+    get = lambda pair, f: np.array([f(r) for r in R if r["pair"] == pair])
+    qq, qr = get("QQ", lambda r: (r["d1"] + r["d2"]) / 2), get("QR", lambda r: (r["d1"], r["d2"]))
+    rr = get("RR", lambda r: (r["d1"] + r["d2"]) / 2)
+    rng = np.random.default_rng(0)
+    mean = lambda x: x[rng.integers(0, len(x), len(x))].mean(axis=0)
+    share, gains, hold = [], [], 0
+    for _ in range(10_000):                                # entries with the planning optimizer do not vary across sessions
+        B = A.copy(); B[0, 0] = mean(qq); B[0, 1], B[1, 0] = mean(qr); B[1, 1] = mean(rr)
+        up, down = B[2, 0] - B[0, 0], B[0, 2] - B[2, 2]
+        x = up / (up + down); share.append(x); gains.append((1 - x) * B[0, 0] + x * B[0, 2])
+        hold += B[0, 0] > B[1, 0] and B[0, 1] > B[1, 1] and up > 0 and down > 0
+    cfg, grid, PI, _ = market()
+    m, P, F = cfg.m, rule(*PLAN[0.95], cfg.m), rule(13, 13, 0, 0, cfg.m)
+    reply = all_starts(_br(_flip(F, m), PI, cfg.delta, m), F, PI, grid, cfg)                      # an exact reply to F
+    L = [outcome(*session(16_000_000 + k, FIXED, cfg, PI, g2=F)[:3], PI, grid, cfg)[0] for k in range(min(a.sessions, 200))]
+    learner = {k: float(np.mean([r[k] for r in L])) for k in ("d1", "d2")}
+    fp, ff = all_starts(F, P, PI, grid, cfg), all_starts(F, F, PI, grid, cfg)
+    B = np.zeros((4, 4)); B[:3, :3] = A
+    B[3] = [learner["d2"], reply["d2"], fp["d1"], ff["d1"]]; B[:3, 3] = [learner["d1"], reply["d1"], fp["d2"]]
+    x = np.zeros(4); x[2] = (A[2, 0] - A[0, 0]) / (A[2, 0] - A[0, 0] + A[0, 2] - A[2, 2]); x[0] = 1 - x[2]
+    E = [(e, s) for e, s in symmetric_equilibria(B) if s]
+    write("robust", [dict(planner_share=x[2], share_lo=np.percentile(share, 2.5), share_hi=np.percentile(share, 97.5), gain_lo=np.percentile(gains, 2.5),
+                          gain_hi=np.percentile(gains, 97.5), conditions_hold=hold / 10_000, FQ=B[3, 0], FR=B[3, 1], FP=B[3, 2], FF=B[3, 3], QF=B[0, 3],
+                          RF=B[1, 3], PF=B[2, 3], entrant_payoff=float(B[3] @ x), resident_payoff=float(x @ B @ x), n_ess=len(E),
+                          matching_ess=float(any(e[3] > 1 - 1e-9 for e, _ in E)))])
+
+
+def summary_robust():
+    R = read("robust")
+    if R:
+        r = R[0]
+        print(f"\nROBUST  stable population at delta = 0.95: {r['planner_share']:.1%} planners, 95% bootstrap interval {r['share_lo']:.2%} to {r['share_hi']:.2%};"
+              f" mean gain {r['gain_lo']:.3f} to {r['gain_hi']:.3f}; the conditions of the proposition hold in {r['conditions_hold']:.0%} of resamples")
+        print(f"  fourth algorithm, forgiving price matching E(13,13,0,0): earns {r['FQ']:.2f} against a learner, {r['FR']:.2f} against a reactive optimizer,"
+              f" {r['FP']:.2f} against a planner, {r['FF']:.2f} against itself")
+        print(f"  in the stable population it would earn {r['entrant_payoff']:.2f} against {r['resident_payoff']:.2f} for the residents, so it cannot enter;"
+              f" a population that already uses it is {'also' if r['matching_ess'] else 'not'} evolutionarily stable ({int(r['n_ess'])} ESS in the four-strategy game)")
+
+
 # ==================================================================================================== figures
 def figures(a=None):
     import matplotlib
@@ -762,17 +819,17 @@ def figures(a=None):
 
 # ==================================================================================================== main
 def summary(a=None):
-    summary_beliefs(); summary_observe(); summary_deter(); summary_explore(); summary_choice(); summary_bound()
+    summary_beliefs(); summary_observe(); summary_deter(); summary_explore(); summary_choice(); summary_robust(); summary_bound()
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["choice", "observe", "deter", "explore", "bound", "beliefs", "all", "summary", "figures"])
+    ap.add_argument("cmd", choices=["choice", "observe", "deter", "explore", "bound", "beliefs", "robust", "all", "summary", "figures"])
     ap.add_argument("--sessions", type=int, default=1000)
     ap.add_argument("--grids", type=int, nargs="+", default=[15, 25])
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     a = ap.parse_args()
-    runs = dict(beliefs=run_beliefs, observe=run_observe, deter=run_deter, explore=run_explore, choice=run_choice, bound=run_bound)
+    runs = dict(beliefs=run_beliefs, observe=run_observe, deter=run_deter, explore=run_explore, choice=run_choice, robust=run_robust, bound=run_bound)
     if a.cmd in runs or a.cmd == "all":
         warm_up()
         for name in (runs if a.cmd == "all" else [a.cmd]):

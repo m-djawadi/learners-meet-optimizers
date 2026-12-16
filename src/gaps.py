@@ -6,14 +6,14 @@ T  theory   When a learner complies with a simple "match-or-punish" commitment, 
             target, D(y) = max_x piF(x,y), vF = min_y D(y) its pure minmax:
               Prop. 1 (any commitment, constant outcome): c >= (1-d) D(a) + d vF. The leader's payoff is at most
                       U(d) = max piL(b,a) over pairs meeting this constraint, attained by grim extortion (full memory).
-              Prop. 2 (one-period memory, rule "a if the follower's last price was b, else k"): with
+              Prop. 3 (one-period memory, rule "a if the follower's last price was b, else k"): with
                       r = piF(b,k), Da = max_{x!=b} piF(x,a), Dk = max_{x!=b} piF(x,k),
                       (IC) complying is optimal from the target iff  c >= (1-d) Da + d max{(1-d) r + d c, Dk},
                       (R)  when (IC) holds, a deviating follower returns iff (1-d) r + d c >= Dk.
                       Under (R), (IC) is (1+d) c >= Da + d r, so a returning follower gets at least (Da + d r)/(1 + d)
                       (and at least Dk when r <= Dk); with full memory, grim extortion approaches vF as d -> 1.
             This script computes U(d), the best rule under (IC) and under (IC)+(R) for d = 0, 0.01, ..., 0.99, checks
-            Prop. 2 against exact best responses for EVERY rule at several d, and compares with the exhaustive and
+            Prop. 3 against exact best responses for EVERY rule at several d, and compares with the exhaustive and
             annealed searches of paper_suite.py. Optional --xi widens the price range (Calvano's xi) to show how the
             top of the grid limits extortion.
 
@@ -27,7 +27,7 @@ E  exit     Rules that also use the leader's OWN last price. The rules above loo
             long-run profit gain averaged over all 225 starting states) for d = 0, 0.01, ..., 0.99, and the best rule at
             the experimental discount factors is played against 1,000 fresh Q-learners. A two-period cycle example at
             d = 0.4 shows that a commitment with a non-constant path can beat the constant-path bound U(d).
-            Proposition 2 holds for E(a,b,k,e) with r = piF(e,k) and Dk = max_{x!=e} piF(x,k); it is checked against
+            Proposition 3 holds for E(a,b,k,e) with r = piF(e,k) and Dk = max_{x!=e} piF(x,k); it is checked against
             exact best responses for every exit rule at several d.
 
 A  ac       A policy-based learner: tabular softmax actor-critic (actor_critic.py). For actor learning rates 0.15 and 1.0
@@ -106,7 +106,7 @@ def solve(PI1, PI2, d):
 
 
 def check_prop2(d, xi=0.1):
-    """Prop. 2 against exact best responses for every rule (a, b, k)."""
+    """Prop. 3 against exact best responses for every rule (a, b, k)."""
     cfg, grid, PI1, PI2 = market_xi(d, xi)
     m = cfg.m
     n = ic_agree = r_agree = r_n = joint_agree = 0
@@ -142,7 +142,7 @@ def theory(a):
                              no_threats=G(max(PI2[int(PI1[:, y].argmax()), y] for y in range(cfg.m)))))
         print(f"  xi={xi}: theory curves done [{time.time() - t0:.0f}s]")
     ps._write(os.path.join(RES, "gaps_theory.csv"), rows)
-    print("  checking Prop. 2 against exact best responses for every rule ...")
+    print("  checking Prop. 3 against exact best responses for every rule ...")
     with ProcessPoolExecutor(a.workers) as ex:
         checks = list(ex.map(check_prop2, a.check_deltas))
     ps._write(os.path.join(RES, "gaps_theory_check.csv"), checks)
@@ -168,7 +168,7 @@ def summary_theory():
     p = os.path.join(RES, "gaps_theory_check.csv")
     if os.path.exists(p):
         C = ps._read(p)
-        print("  Prop. 2 vs exact best responses: " + "; ".join(
+        print("  Prop. 3 vs exact best responses: " + "; ".join(
             f"d={c['delta']:g}: IC {int(c['ic_agree'])}/{int(c['rules'])}, R {int(c['r_agree'])}/{int(c['r_checked'])}" for c in C))
     p = os.path.join(RES, "suite_commit_summary.csv")
     if os.path.exists(p):
@@ -206,7 +206,7 @@ def cycle_example(m=15):
 
 
 def _exit_terms(PI1, a, b, k, e):
-    """Proposition 2 for E(a,b,k,e): c = piF(b,a), r = piF(e,k), Da = max_{x!=b} piF(x,a), Dk = max_{x!=e} piF(x,k).
+    """Proposition 3 for E(a,b,k,e): c = piF(b,a), r = piF(e,k), Da = max_{x!=b} piF(x,a), Dk = max_{x!=e} piF(x,k).
     The match-or-punish rule R(a,b,k) is the case e = b."""
     m = PI1.shape[0]
     mb, me = np.arange(m) != b, np.arange(m) != e
@@ -257,7 +257,7 @@ def ladder_rule(a, b, chain, e, m=15):
 
 
 def check_exit(d, xi=0.1):
-    """Proposition 2 for exit rules against exact best responses, for every rule E(a,b,k,e) with k != a."""
+    """Proposition 3 for exit rules against exact best responses, for every rule E(a,b,k,e) with k != a."""
     cfg, grid, PI1, PI2 = market_xi(d, xi)
     m = cfg.m
     n = ic_agree = r_agree = r_n = joint_agree = 0
@@ -315,7 +315,7 @@ def run_exit(a):
     with ProcessPoolExecutor(a.workers) as ex:
         rows = list(ex.map(_exit_search, jobs, chunksize=4))
     ps._write(os.path.join(RES, "gaps_exit.csv"), rows)
-    print(f"  all match-punish-exit rules scored [{time.time() - t0:.0f}s]; checking Proposition 2 for exit rules ...")
+    print(f"  all match-punish-exit rules scored [{time.time() - t0:.0f}s]; checking Proposition 3 for exit rules ...")
     with ProcessPoolExecutor(a.workers) as ex:
         checks = list(ex.map(check_exit, a.check_deltas))
     ps._write(os.path.join(RES, "gaps_exit_check.csv"), checks)
@@ -373,7 +373,7 @@ def summary_exit():
         print(f"  closed-form optimum over exit rules (IC and R) equals the exhaustive optimum at {agree}/{len(R)} (xi, d) pairs")
     q = os.path.join(RES, "gaps_exit_check.csv")
     if os.path.exists(q):
-        print("  Prop. 2 for exit rules vs exact best responses: " + "; ".join(
+        print("  Prop. 3 for exit rules vs exact best responses: " + "; ".join(
             f"d={c['delta']:g}: IC {int(c['ic_agree'])}/{int(c['rules'])}, R {int(c['r_agree'])}/{int(c['r_checked'])}"
             for c in ps._read(q)))
     C = [v for v in V if v["commitment"] == "cycle"]
