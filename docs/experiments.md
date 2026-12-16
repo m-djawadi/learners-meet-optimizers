@@ -171,7 +171,7 @@ Outputs: `results/novelty_*.csv` (per session) and `results/novelty_*_summary.cs
 | On-path test | 0.01 | 0.01 | 0.04 | 0.27 | 0.42 | 0.47 | 0.48 |
 | NE on the cycle | 0 | 0 | 0 | 0.002 | 0.002 | 0.002 | 0.002 |
 
-Collusion appears suddenly (Δ from 0.32 to 0.79 between 0.7M and 1.0M periods) while strategies are still about 20% exploitable. Exploitability then falls but freezes at about 16% once exploration has died out (ε < 0.001). Learning moves towards equilibrium but stops before reaching it, so the end point is a by-product of exploration running out, not a convergence to equilibrium.
+Collusion appears suddenly (Δ from 0.32 to 0.79 between 0.7M and 1.0M periods) while strategies are still about 20% exploitable. Exploitability then falls but freezes at about 16% once exploration has died out (ε < 0.001). Strategies settle as exploration decays, while they are still exploitable. The checkpoints show this association; they do not isolate the effect of exploration decay.
 
 ## Learner vs optimizer: the paper's main results
 
@@ -189,7 +189,7 @@ An *exact optimizer* computes its dynamic-programming best response to the rival
 | `caffeinate -i python src/paper_suite.py grid --grids 100 --mus 0.25 --sessions 300` | S1 at 100 prices (resumes if interrupted) | ~2.3 h |
 | `python src/paper_suite.py commit` | S2 planning optimizer: exhaustive rules, simulated annealing, 1,000 learners per commitment | ~1 min |
 | `python src/gaps.py theory` | Commitment theory for match-or-punish rules, checked against exact best responses for every rule | seconds |
-| `python src/gaps.py exit` | Match–punish–exit rules: all 47,250 scored exactly for δ = 0, 0.01, …, 0.99, Proposition 2 checked for every rule, best rules and a two-period cycle example played against 1,000 Q-learners each | ~3 min |
+| `python src/gaps.py exit` | Match–punish–exit rules: all 47,250 scored exactly for δ = 0, 0.01, …, 0.99, Proposition 3 checked for every rule, best rules and a two-period cycle example played against 1,000 Q-learners each | ~3 min |
 | `python src/gaps.py ac` | Actor-critic learner (`src/actor_critic.py`), 4 settings × 1,000 sessions | ~2 min |
 | `python src/paper_suite.py summary`, `python src/paper_suite.py figures`, `python src/gaps.py figures` | Tables and figures S1, S2, T1, A1 from saved results | seconds |
 
@@ -202,7 +202,7 @@ An *exact optimizer* computes its dynamic-programming best response to the rival
 | Q vs planning optimizer | 0.86 | 1.85 | −0.03 | 1.74 | – | 0 |
 | Optimizer vs optimizer | 0.14 | near Nash | – | – | 99.7% | 0 |
 
-Nash price 1.473, monopoly (joint-profit) price 1.925. Against the planning optimizer the learner plays an exact best response in every session; the optimizer commits instead of best-responding, so the NE column does not apply. Exploiting a frozen Q-learner optimally keeps the mean price at 1.78: the optimizer earns 1.34, the learner 0.08 (0.10 averaged over both firms). Consumer surplus per period (logit log-sum, up to a constant) rises from 0.434 to 0.463 (paired difference 0.029 ± 0.005), about a tenth of the way to the competitive level 0.715.
+Nash price 1.473, monopoly (joint-profit) price 1.925. Against the planning optimizer the learner plays an exact best response in every session; the optimizer commits instead of best-responding, so the NE column does not apply. Exploiting a frozen Q-learner optimally keeps the mean price at 1.78: the optimizer earns 1.34 and the learner 0.08, a joint gain of 0.71 (the learner's figure is 0.10 when averaged over which of the two firms is exploited, as in `pilot_coercion.csv`). Consumer surplus per period (logit log-sum, up to a constant) rises from 0.434 to 0.463 (paired difference 0.029 ± 0.005), about a tenth of the way to the competitive level 0.715.
 
 ### 2. Robustness (S1, `results/suite_grid_summary.csv`, figure S1)
 
@@ -260,7 +260,7 @@ All runs converged. Starting point of the Q-learner (`pilot_scratch_init.csv`): 
 
 ### Result files
 
-`results/` holds the outputs behind these tables (one row per session, except `grid.csv` which stores one summary row per (α, β) cell and `spe_markets_summary.csv` which stores summary SPE re-checks for the 50- and 100-price grids alongside their per-session rows in `suite_grid.csv`). All seeds are fixed; in our checks, rerunning a sample of every command reproduced the saved rows to the last digit.
+`results/` holds the outputs behind these tables (one row per session, except `grid.csv` which stores one summary row per (α, β) cell and `spe_markets_summary.csv` which stores summary SPE re-checks for the 50- and 100-price grids alongside their per-session rows in `suite_grid.csv`). All seeds are fixed; in our checks, rerunning a sample of the commands reproduced the saved rows.
 
 ## Equilibrium status: NE on the cycle and SPE (`spe_check.py`)
 
@@ -284,19 +284,20 @@ Main result: almost no profile that contains a learner passes the SPE test (5 of
 
 ## Extended theoretical & empirical checks (`revision.py`)
 
-`src/revision.py` runs six focused studies covering Sections V, VI, VII, and IX of the paper (`results/revision_*.csv`, `figures/R1_algorithm_choice.*`, `figures/R2_checks.*`):
+`src/revision.py` runs seven focused studies covering Sections V, VI, VII, and IX of the paper (`results/revision_*.csv`, `figures/R1_algorithm_choice.*`, `figures/R2_checks.*`):
 
 ```bash
-python src/revision.py summary                                  # print all six tables from saved CSVs (seconds)
+python src/revision.py summary                                  # print all tables from saved CSVs (seconds)
 python src/revision.py figures                                  # regenerate R1_algorithm_choice and R2_checks (seconds)
-python src/revision.py beliefs | observe | deter | bound | choice   [--sessions 1000] [--workers N]
+python src/revision.py beliefs | observe | deter | bound | choice | robust   [--sessions 1000] [--workers N]
 python src/revision.py explore --grids 15 25 --sessions 300
 python src/revision.py explore --grids 50 --sessions 200
 ```
 
-1. **Self-confirming beliefs (`beliefs`, Section V):** Compares each learner's converged *Q*-values with true values against its rival's final policy across 1,000 Q-vs-Q sessions. On the cycle, every *Q*-value is within 1% of the truth in 97.3% of sessions; off the cycle, the first move of the best deviation is undervalued in 100% of sessions (median −17.5%, true deviation gain +16.8%).
+1. **Self-confirming beliefs (`beliefs`, Section V):** Compares each learner's converged *Q*-values with true values against its rival's final policy across 1,000 Q-vs-Q sessions. On the cycle, every *Q*-value is within 1% of the truth in 97.3% of sessions; off the cycle, the first move of the best deviation is undervalued in all 999 sessions with a profitable deviation (median −17.5%, true deviation gain +16.8%); the remaining session (seed 387) is a Nash equilibrium on its cycle. The column `sce_margin` is the formal test of self-confirming equilibrium: each firm believes that its rival follows its learned play on the cycle and answers any deviation with the minmax price forever. Following the cycle is optimal against that belief, at every cycle state and for both firms, in 1,000 of 1,000 sessions (smallest margin 11.7% of the path value).
 2. **Observability (`observe`, Table VII, Section VI):** Replaces full-policy inspection by price-only inference (`last` price seen, recency-weighted `mode0.8`, conditional fictitious play `fp0.9` and `fp`). Joint collusion weakens yet survives (0.434–0.708), while the coercion index drops from 0.721 to at most 0.271 and the NE share from 65.4% to at most 29.9%.
 3. **Unfamiliar rivals (`deter`, Fig. 3a, Section VI):** Freezes self-trained and optimizer-trained learners (trained at δ = 0.95) and tests exact optimizers with rival discount factors δ ∈ [0, 0.99] from the competitive state. Optimizer-trained learners preserve deterrence (e.g. 0.603 vs 0.064 at rival δ = 0.80; 0.436 vs 0.073 at δ = 0.60; flat-price no-threat benchmark 0.104).
 4. **Equal exploration on finer grids (`explore`, Fig. 3b, Section VI):** Scales β (and *K* proportionally) so that ν = (*m* − 1)² / [*m*⁵(1 − e^(−3β))] = 21.51 matches the 15-price baseline. Two-learner collusion remains high (0.881 at 25 prices, 0.865 at 50, vs 0.807 and 0.708 with β fixed), while 0% of Q-vs-Q sessions pass the NE test.
 5. **General LP bound for any commitment (`bound`, Proposition 2, Section VII):** Solves the linear-programming upper bound *Ū*(δ) over all deterministic commitments (any memory, constant or cyclic) and searches short cycles of length ≤ 8 enforced by grim extortion, attaining 96.3–99.9% of *Ū*(δ) across δ ∈ [0.20, 0.95] (*Ū*(0.40) = 1.204, 3-cycle 1.179; *Ū*(0.95) = 1.761, 1-memory rule 1.745).
 6. **Evolutionary algorithm-choice game (`choice`, Table XII, Proposition 4 & Fig. 5, Section IX):** Evaluates the 3 × 3 symmetric population game over {*Q*, *R*, *P*} across δ ∈ {0.4, 0.5, 0.65, 0.8, 0.95}. At δ = 0.95, *R* is eliminated and (*Q*, *P*) = (13.3%, 86.7%) is the unique ESS and global interior attractor of the replicator dynamics, reducing mean profit gain from 0.839 to 0.085 and raising consumer surplus from 0.439 to 0.670.
+7. **Robustness of the stable population (`robust`, Section IX):** Bootstraps the payoff matrix over sessions (planner share 86.65–86.84%, mean gain 0.083–0.086; the conditions of Proposition 4 hold in all 10,000 resamples) and adds a fourth algorithm, forgiving price matching at the joint-profit price, *E*(13,13,0,0). It earns 1.00 against a learner, a reactive optimizer and itself, and −0.62 against a planner, so it would earn −0.40 in the stable population and cannot enter; a population that already uses it is also evolutionarily stable.
