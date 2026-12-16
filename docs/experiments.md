@@ -228,9 +228,9 @@ All runs converged. Starting point of the Q-learner (`pilot_scratch_init.csv`): 
 - The best commitment found by the rule searches and by simulated annealing is a match-or-punish rule: "charge a if the learner's last price was b, otherwise the lowest price". Annealing is a local search and missed better rules (below).
 - A constant price (no threats) gives the optimizer only 0.16.
 - Q-learners comply exactly in 1,000/1,000 sessions at every δ.
-- Proposition 2's closed-form compliance condition (and return condition whenever compliance holds) agree with exact best responses for all 3,375 match-or-punish rules at seven δ values and reproduce the exhaustive search exactly.
+- Proposition 3's closed-form compliance condition (and return condition whenever compliance holds) agree with exact best responses for all 3,375 match-or-punish rules at seven δ values and reproduce the exhaustive search exactly.
 
-**Match–punish–exit rules** (`results/gaps_exit*.csv`). The optimizer's own last price can record that punishment is under way, so the learner can be asked to leave punishment at a price e different from the target b. Proposition 2 holds for these rules with r = π_F(e, k) and D_k = max over x ≠ e of π_F(x, k), and agrees with exact best responses for all 47,250 rules at seven δ values. Chaining several distinct low leader prices in one-period memory as a multi-step punishment counter reaches U(δ) even at δ = 0.65 (1.535) and δ = 0.90 (1.745), and reaches 2.43 / −0.93 at ξ = 1.0, δ = 0.95.
+**Match–punish–exit rules** (`results/gaps_exit*.csv`). The optimizer's own last price can record that punishment is under way, so the learner can be asked to leave punishment at a price e different from the target b. Proposition 3 holds for these rules with r = π_F(e, k) and D_k = max over x ≠ e of π_F(x, k), and agrees with exact best responses for all 47,250 rules at seven δ values. Chaining several distinct low leader prices in one-period memory as a multi-step punishment counter reaches U(δ) even at δ = 0.65 (1.535) and δ = 0.90 (1.745), and reaches 2.43 / −0.93 at ξ = 1.0, δ = 0.95.
 
 | δ | 0.4 | 0.5 | 0.65 | 0.8 | 0.9 | 0.95 |
 |---|---|---|---|---|---|---|
@@ -281,3 +281,22 @@ python src/spe_check.py markets --grids 100 --mus 0.25 --sessions 300   # 100 pr
 Each re-run uses the same seeds and code path as the original experiment. It reports the NE share next to the value in the original file, and the two must agree.
 
 Main result: almost no profile that contains a learner passes the SPE test (5 of the 300 flat-start Q-learner–optimizer sessions and 1 of 4,000 actor-critic–optimizer sessions; none in any other experiment that records the SPE test), while many learner–optimizer profiles pass the NE test. A learner stops exploring, so its actions at states it never revisits are never optimized. Fixed points of alternating exact best responses (two optimizers) pass the SPE test in every case.
+
+## Extended theoretical & empirical checks (`revision.py`)
+
+`src/revision.py` runs six focused studies covering Sections V, VI, VII, and IX of the paper (`results/revision_*.csv`, `figures/R1_algorithm_choice.*`, `figures/R2_checks.*`):
+
+```bash
+python src/revision.py summary                                  # print all six tables from saved CSVs (seconds)
+python src/revision.py figures                                  # regenerate R1_algorithm_choice and R2_checks (seconds)
+python src/revision.py beliefs | observe | deter | bound | choice   [--sessions 1000] [--workers N]
+python src/revision.py explore --grids 15 25 --sessions 300
+python src/revision.py explore --grids 50 --sessions 200
+```
+
+1. **Self-confirming beliefs (`beliefs`, Section V):** Compares each learner's converged *Q*-values with true values against its rival's final policy across 1,000 Q-vs-Q sessions. On the cycle, every *Q*-value is within 1% of the truth in 97.3% of sessions; off the cycle, the first move of the best deviation is undervalued in 100% of sessions (median −17.5%, true deviation gain +16.8%).
+2. **Observability (`observe`, Table VII, Section VI):** Replaces full-policy inspection by price-only inference (`last` price seen, recency-weighted `mode0.8`, conditional fictitious play `fp0.9` and `fp`). Joint collusion weakens yet survives (0.434–0.708), while the coercion index drops from 0.721 to at most 0.271 and the NE share from 65.4% to at most 29.9%.
+3. **Unfamiliar rivals (`deter`, Fig. 3a, Section VI):** Freezes self-trained and optimizer-trained learners (trained at δ = 0.95) and tests exact optimizers with rival discount factors δ ∈ [0, 0.99] from the competitive state. Optimizer-trained learners preserve deterrence (e.g. 0.603 vs 0.064 at rival δ = 0.80; 0.436 vs 0.073 at δ = 0.60; flat-price no-threat benchmark 0.104).
+4. **Equal exploration on finer grids (`explore`, Fig. 3b, Section VI):** Scales β (and *K* proportionally) so that ν = (*m* − 1)² / [*m*⁵(1 − e^(−3β))] = 21.51 matches the 15-price baseline. Two-learner collusion remains high (0.881 at 25 prices, 0.865 at 50, vs 0.807 and 0.708 with β fixed), while 0% of Q-vs-Q sessions pass the NE test.
+5. **General LP bound for any commitment (`bound`, Proposition 2, Section VII):** Solves the linear-programming upper bound *Ū*(δ) over all deterministic commitments (any memory, constant or cyclic) and searches short cycles of length ≤ 8 enforced by grim extortion, attaining 96.3–99.9% of *Ū*(δ) across δ ∈ [0.20, 0.95] (*Ū*(0.40) = 1.204, 3-cycle 1.179; *Ū*(0.95) = 1.761, 1-memory rule 1.745).
+6. **Evolutionary algorithm-choice game (`choice`, Table XII, Proposition 4 & Fig. 5, Section IX):** Evaluates the 3 × 3 symmetric population game over {*Q*, *R*, *P*} across δ ∈ {0.4, 0.5, 0.65, 0.8, 0.95}. At δ = 0.95, *R* is eliminated and (*Q*, *P*) = (13.3%, 86.7%) is the unique ESS and global interior attractor of the replicator dynamics, reducing mean profit gain from 0.839 to 0.085 and raising consumer surplus from 0.439 to 0.670.
