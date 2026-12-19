@@ -9,11 +9,17 @@
 \newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
 \newcommand{\Dl}{\Delta}
-\renewcommand{\arraystretch}{1.04}
+\renewcommand{\arraystretch}{1.0}
 \renewcommand{\ttdefault}{cmtt}
-\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
-\setlength{\floatsep}{7pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5pt plus 1pt minus 2pt}%
+  \setlength{\belowdisplayskip}{5pt plus 1pt minus 2pt}%
+}
 
 \begin{document}
 
@@ -26,120 +32,89 @@ ECE1657 Game Theory and Evolutionary Games, course project (Type 1)}}
 \maketitle
 
 \begin{abstract}
-Independent Q-learning agents can learn to set prices above competitive levels without communicating. We ask whether this collusive behaviour is a game-theoretic equilibrium, and whether an optimizing competitor can overcome it. Defining the logit Bertrand duopoly of Calvano et al.\ as an infinitely repeated game in one-period-memory strategies makes a firm's best response to any fixed rival strategy a finite Markov decision process solvable exactly. Of 1,000 Q-learner pairs in the baseline sample, 491 pass the literature's `on-path' test, yet none is a Nash equilibrium on its limit cycle. All 1,000 learned pairs in a separate diagnostic sample can be rationalized as self-confirming equilibria under beliefs that deviations trigger permanent minmax punishment: learners value the path of play accurately but undervalue profitable deviations. Equalizing exploration preserves two-learner collusion on finer grids without producing Nash equilibria. At discount factor 0.95, a reactive optimizer best-responding every $10^4$ periods fails to restore competition: profit gain settles around 0.71, and the learner acquires a deterrent that generalizes to optimizers with other discount factors, though it weakens when the optimizer observes only prices. A planning optimizer can coerce a Q-learner: we derive exact compliance and return conditions for match-or-punish and separate-exit rules, and a linear-programming upper bound for any deterministic commitment, of which short cycles attain 96--99.9\%. Finally, when firms choose among these algorithms at this discount factor, reactive optimization is eliminated and an 87\%/13\% planner--learner mixture is the unique evolutionarily stable strategy, lowering mean profit gain to 0.08.
+Two independent Q-learning firms can set prices and learn to charge more than would be competitive. We investigate whether such collusive behaviour constitutes a game theoretic equilibrium and whether a rival firm can overcome it. By defining the logit Bertrand duopoly of Calvano et al.\ as an infinitely repeated game with one-period memory strategies, a firm's best response to a rival's given strategy is a finite Markov decision process which can be solved exactly. Of 1,000 such Q-learner pairs, 491 pass the `on-path' test of the literature but none constitutes a Nash equilibrium on its limit cycle. All 1,000 learned pairs can be rationalised as self-confirming equilibria assuming that firms interpret deviations as triggering permanent minmax penalties. Accurately, firms recognise the on-path pattern of play but fail to recognise profitable deviations. Equal exploration maintains two-firm collusive behaviour on finer price grids but does not generate Nash equilibria. At discount factor 0.95, a reactive optimiser who re-computes and plays a best response to a Q-learner's strategy every $10^{4}$ periods fails to restore competition -- profits increase by around 0.71 and the Q-learner acquires a `deterrent' which also works against other optimisers (with different discount factors). However, this deterrent weakens if the optimiser must deduce the Q-learner's strategy from its prices. A planning optimiser can force a Q-learner to collude. We derive precise conditions for both `match-or-punish' and `separate exit' strategies to be followed and returned to, and establish a linear programming upper bound on the maximum profit obtainable by any deterministically-committed strategy -- short cycles achieve between 96--99.9\% of this. When firms select from these strategies at discount factor 0.95, reactive optimisers are excluded and an 87\%/13\% mix of planners and Q-learners constitutes the unique evolutionarily stable strategy -- reducing mean profit increases to 0.08.
 \end{abstract}
 
 % =====================================================================================================================
 \section{Introduction}
 \label{sec:intro}
 
-Algorithms are increasingly employed to control pricing. Calvano et al.~\cite{calvano2020} showed that two independent Q-learning agents can set prices repeatedly in a differentiated product market (without communicating) and learn to price well above competitive levels. Further, they learn to initiate a short-lived price war in response to a price reduction by their competitor. This work has informed policy discussion relating to `algorithmic collusion'. Two further issues remain to be addressed -- again from a game theoretic perspective.
+Pricing decisions are often made using algorithms. Calvano et al.~\cite{calvano2020} showed that two independent Q-learners can repeatedly set prices in a differentiated industry (without communicating) and learn to charge above competitive prices. Further, they learn to initiate a brief price war in response to a price cut by their competitor. These findings have informed discussions concerning `algorithmic collusion'. Here we consider two further questions.
 
-Firstly, does the learned collusive behaviour constitute a game theoretic equilibrium? Whilst typically it is argued that firms cannot profitably deviate from a strategy for just one period, a strategy may still not be a good reply to an opponent's strategy -- in which case rational firms would avoid using it. Recent analyses show that strategies learned by Q-learners do not extract all available profits -- an exact best response to a static learned strategy achieves a 17.5\% greater profit than the learner. Only one of 1024 learned strategy pairs has both firms at best response~\cite{demoraes2026}. More advanced algorithms can also take advantage of apparently collusive learned strategies~\cite{abada2024}. Secondly, what happens when a learning algorithm faces an optimizing firm? A common intuition is that collusion among simple learning algorithms is fragile, because a sophisticated competitor will exploit it. Yet a firm whose pricing rule reacts faster than its rival's can coerce even a learning rival into supra-competitive prices~\cite{brown2025}. How well a Q-learner fares against both types of optimizing competitor (continually re-optimizing and a committed optimizer) has not previously been analysed within the same market context.
+Does the learnt collusive behaviour form a game theoretic equilibrium? While it is commonly claimed that firms cannot benefit from deviating from a given strategy for just one period, a strategy may not be a good response to another firm's strategy -- in which case rational firms would avoid using it. Recent work shows that Q-learners do not capture all available profits -- an exact best response to a learned rival strategy achieves 17.5\% higher profits than a Q-learner. Only one of 1024 learnt strategy pairs has both firms at best response~\cite{demoraes2026}. More sophisticated algorithms can also take advantage of seemingly collusive learnt strategies~\cite{abada2024}. What then happens when a learning firm faces an optimising firm? Although it is often thought that simple learning algorithms are vulnerable to exploitation by more sophisticated firms, a firm can force even a learning firm to collude and charge above-competitive prices if it can react faster than its rival~\cite{brown2025}. To date, however, it has not been analysed how well a Q-learner fares against both types of optimising firm -- one that continually re-optimises and one that commits to an optimising strategy.
 
-We address both issues in the market of~\cite{calvano2020}. As firms only look back one period to determine their actions, the game becomes an infinitely repeated game with strategies of one-period memory -- comprising $m^2$ states. For any given opponent strategy, a firm can compute (exactly) its optimal strategy. This allows us to perform exact analyses of equilibria and compute exact optimal opponent strategies. Our main contributions are:
+We consider both questions in the setting of~\cite{calvano2020}. As firms look back just one period to make decisions, the game becomes an infinitely repeated game with one-period memory strategies (over $m^{2}$ states). For any rival strategy, a firm can compute (exactly) its optimal strategy. Using this, we conduct exact analyses of equilibria and compute optimal rival strategies. Our key findings are as follows:
 
 \begin{enumerate}
-\item \textbf{Audit of equilibria.} We reproduce~\cite{calvano2020} and extend~\cite{demoraes2026}: 491 of 1,000 learned pairs pass the `on-path' test of~\cite{calvano2020}, yet none is a Nash equilibrium on its limit cycle and none is subgame perfect (3 of 1,000 pass the NE test in a second draw; none on finer grids). Comparing learned $Q$-values with true values explains why: they lie within 1\% of the truth on the cycle in 97\% of sessions, yet undervalue the best deviation whenever one exists. We show that the learned pairs are self-confirming equilibria~\cite{fudenberg1993}. Variation in collusion with $\delta$ is not explained by the equilibrium set (Section~\ref{sec:audit}).
+\item \textbf{Audit of equilibria.} As in~\cite{calvano2020}, we find that 491 of 1,000 learnt strategy pairs pass the `on-path' test of~\cite{calvano2020}. However, none constitutes a Nash equilibrium on its limit cycle and none is subgame-perfect (only 3 of 1,000 pass an NE test in a second set of tests; again none on more refined grids). Comparing learnt $Q$-values with true values explains why -- on the limit cycle, 97\% of sessions have $Q$-values within 1\% of the true values. However, whenever there is a profitable deviation, these are undervalued. We show that the learnt strategy pairs do form self-confirming equilibria~\cite{fudenberg1993}. Variation in collusive behaviour with $\delta$ is not explained by the equilibrium set (Section~\ref{sec:audit}).
 
-\item \textbf{Continually re-optimizing rivals.} Against a reactive optimizer ($K=10^4$), the market stabilizes around a profit gain of 0.71 across 15--100 price grids, often in a cycle-NE though almost never in an SPE. The Q-learner acquires a deterrent that also works against unfamiliar optimizers with other discount factors, but weakens when the optimizer has to infer its strategy from prices (cf.~\cite{bagwell1995}). Scaling exploration for equal expected cell visits keeps two-learner collusion high on finer grids (0.88 at 25 prices, 0.87 at 50). Two optimizers reach a near-competitive SPE in roughly four rounds (Section~\ref{sec:reactive}).
+\item \textbf{Continually re-optimising rivals.} Facing a reactive optimiser (who re-computes and plays best responses every $10^{4}$ periods), the market converges to a profit increase of around 0.71 for 15--100 price grids. Often, but by no means always, this occurs in a cycle-NE. The Q-learner acquires a deterrent which also works against other (unfamiliar) optimising firms with different discount factors. However, this deterrent becomes weaker if the optimiser has to infer the Q-learner's strategy from its prices (as in~\cite{bagwell1995}). Equalising exploration ensures that two firms continue to collude highly on more refined grids (0.88 and 0.87 for 25 and 50 prices respectively). Two optimising firms achieve a near-competitive subgame perfect equilibrium in about four rounds (Section~\ref{sec:reactive}).
 
-\item \textbf{Committed optimizers.} For match-or-punish and separate-exit rules, we derive and exhaustively verify exact conditions for compliance and return; a distinct exit price raises the optimizer's gain at moderate $\delta$. We also prove a linear-programming upper bound $\bar U(\delta)$ for \emph{any} deterministic commitment (of any memory, constant or cyclic); short cycles attain 96--99.9\% of it at the eight discount factors tested (Section~\ref{sec:planning}).
+\item \textbf{Committed optimisers.} For both `match-or-punish' and `separate exit' strategies we derive and confirm precisely when learning firms follow and return to a strategy. A separate exit price further boosts the optimiser's profit for moderate $\delta$. We also prove a linear programming upper bound, $\bar U(\delta)$, on the best profit obtainable by any deterministically-committed strategy (of any memory-length and/or cyclic nature); short cycles achieve between 96--99.9\% of this for the eight discount factors tested (Section~\ref{sec:planning}).
 
-\item \textbf{Beyond Q-learning.} Extortion extends to actor-critic learners, whereas the deterrent requires a favourable initialization (Section~\ref{sec:ac}).
-
-\item \textbf{Endogenous algorithm choice.} In an evolutionary population game over Q-learners, reactive optimizers and planners, reactive optimization is eliminated and an 87\%/13\% planner--learner Hawk--Dove mixture forms the unique ESS at $\delta=0.95$, attracting all interior replicator trajectories and lowering mean profit gain to 0.08 (Section~\ref{sec:choice}).
+\item \textbf{Beyond Q-learning and algorithm choice.} Extortion carries over to actor-critic learners, whereas the deterrent requires a favourable initialisation (Section~\ref{sec:ac}). Finally, when firms choose from the above strategies at discount factor 0.95, reactive optimisers are excluded and an 87\%/13\% combination of planners and Q-learners constitutes the unique evolutionarily stable strategy. All interior replicator paths are attracted to this strategy and mean profit increases are reduced to 0.08 (Section~\ref{sec:choice}).
 \end{enumerate}
 
-\textbf{Results and analyses.} The theoretical results comprise the folk theorem critical value~\eqref{eq:grim}, Propositions~\ref{prop:bound}--\ref{prop:choice}, and Corollary~1 (Sections~\ref{sec:planning} and~\ref{sec:choice}). All other results---including equilibrium shares, profit gains and the coercion index---are derived from simulation analyses for specific experimental settings: symmetric logit duopolies, price grids of size 15 to 100, $\mu\in\{0.1,0.25,0.5\}$, discount factors as tabulated, and learner specifications in Table~\ref{tab:protocol}. Equilibrium checks for given strategy profiles rely on exact dynamic programming (to specified tolerances) rather than Monte Carlo simulation.
+\textbf{Results and analyses.} As indicated above, key theoretical results include the folk theorem critical value~\eqref{eq:grim} and Propositions~\ref{prop:bound}--\ref{prop:choice} and Corollary~1 (Sections~\ref{sec:planning} and~\ref{sec:choice}). All other results -- including equilibrium proportions, profit increases and the coercion index -- are obtained from simulation analyses for particular experimental settings. Specifically, we consider symmetric logit duopolies, price grids of 15 to 100 points, $\mu\in\{0.1, 0.25, 0.5\}$, discount factors as detailed and learners as in Table~\ref{tab:protocol}. For given strategy profiles, equilibrium checks use exact dynamic programming (to specified precisions) rather than Monte-Carlo methods.
 
-\textbf{Related work.} Calvano et al.~\cite{calvano2020} identified collusive pricing by Q-learners; Klein~\cite{klein2021} showed analogous behaviour under sequential pricing; Asker et al.~\cite{asker2022} eliminated it via synchronous off-path updates; Banchio and Mantegazza~\cite{banchio2023} studied self-synchronized coupling in continuous time; and Eschenbaum et al.~\cite{eschenbaum2022} showed that collusive policies over-fit co-trained paths and break down off-path. De Moraes and De Losso~\cite{demoraes2026} come closest to our equilibrium audit: solving the best-response MDP against a frozen learned policy, they find a 17.5\% multi-period deviation gain, only 1 of 1024 mutually best-responding pairs, and propose a self-confirming equilibrium~\cite{fudenberg1993} interpretation. We measure on- and off-path values directly, prove that the learned pairs meet the formal definition, separate cycle-NE from all-state SPE, and pair adapting learners with live optimizing rivals. Brown and MacKay~\cite{brown2023,brown2025} show how asymmetric pricing frequency and commitment allow a fast firm to coerce rivals, while Bagwell~\cite{bagwell1995} establishes the sensitivity of commitment power to observability. Abada et al.~\cite{abada2024} trace supra-competitive pricing to limited exploration and show that smarter rivals can exploit it; Arunachaleswaran et al.~\cite{arunachaleswaran2025} and Deng et al.~\cite{deng2019} analyse optimizing against no-regret learners; and den Boer et al.~\cite{denboer2022}, Luo et al.~\cite{luo2026}, and Bichler et al.~\cite{bichler2026} study meta-games of pricing-algorithm adoption. Our committed-extortion bounds parallel Press and Dyson's zero-determinant strategies~\cite{press2012}. Throughout, we draw on the ECE1657 course notes~\cite{pavel2016}---contractive best-response maps (Chapter~4), Stackelberg leadership (Chapter~5; cf.\ Chapter~7 of~\cite{basar1999}), repeated games, fictitious play and reinforcement learning (Chapter~9), and evolutionarily stable strategies and replicator dynamics.
+\textbf{Related work.} As mentioned, Calvano et al.~\cite{calvano2020} identified collusive pricing by Q-learners. Similarly, Klein~\cite{klein2021} demonstrated such behaviour for sequentially-set prices. Asker et al.~\cite{asker2022} removed it by implementing synchronous off-path updates. Banchio and Mantegazza~\cite{banchio2023} analysed continuous-time self-synchronised strategies. And Eschenbaum et al.~\cite{eschenbaum2022} showed that collusive strategies over-fit co-trained paths and fail off-path. Most closely related to our work, De Moraes and De Losso~\cite{demoraes2026} analysed best responses to fixed learnt strategies and found that firms can achieve a 17.5\% multi-period profit boost by deviating from a learnt strategy. Only one of 1024 pairs of strategies has both firms at best response. They suggest interpreting the learnt strategy pairs as self-confirming equilibria~\cite{fudenberg1993}. We directly analyse both on- and off-path values and prove that learnt strategy pairs do indeed satisfy the relevant definition. We also distinguish between cycle-NE and all-state SPE. Moreover, we associate learning firms with optimising rivals. Brown and MacKay~\cite{brown2023,brown2025} show how a `fast' firm can force its rivals to collude by setting prices at different rates and committing to a strategy. Bagwell~\cite{bagwell1995} demonstrates that the strategic value of commitment depends on what a rival can observe. Abada et al.~\cite{abada2024} attribute above-competitive pricing to restricted exploration and show that more intelligent firms can take advantage of this. Arunachaleswaran et al.~\cite{arunachaleswaran2025} and Deng et al.~\cite{deng2019} analyse optimising against `no-regret' learning firms. den Boer et al.~\cite{denboer2022}, Luo et al.~\cite{luo2026} and Bichler et al.~\cite{bichler2026} examine meta-games concerning firms' choices of pricing algorithms. As noted earlier, our bounds on extorting optimisers parallel those of Press and Dyson's zero-determinant strategies~\cite{press2012}. Throughout, we refer to notes~\cite{pavel2016} from the ECE1657 course on contractive best responses (Chapter~4), Stackelberg leadership (Chapter~5 -- and also Chapter~7 of~\cite{basar1999}), repeated games, fictitious play and reinforcement learning (Chapter~9) and evolutionarily stable strategies and replicator dynamics.
 
 % =====================================================================================================================
-\section{Game-Theoretic Formulation}
+\section{Game Theoretic Model}
 \label{sec:model}
 
 \subsection{Stage game}
-Each of two firms (indexed by $i\in\mathcal N=\{1,2\}$) sets a price $u_i=p_i\in\Omega_i$. With logit demand, firm $i$'s quantity sold is
+Each of two firms (labelled $i\in\mathcal N=\{1,2\}$) sets price $u_i=p_i\in\Omega_i$. With logit demand, firm $i$ sells
 \begin{equation}
 q_i(p)=\frac{e^{(a-p_i)/\mu}}{\sum_{j\in\mathcal N}e^{(a-p_j)/\mu}+e^{a_0/\mu}},
 \label{eq:demand}
 \end{equation}
-and so obtains profit $\pi_i(p)=(p_i-c)q_i(p)$. Using the notation of the course notes, $J_i(u)=-\pi_i(u)$. As in~\cite{calvano2020}, we take $a=2$, $a_0=0$, $c=1$ and product differentiation $\mu=0.25$. With continuously variable prices, the stage game has a unique Nash equilibrium (NE), $p^N=1.473$, giving each firm a profit $\pi^N=0.223$. The joint-profit maximizing (monopoly) price is $p^M=1.925$, providing each firm with profit $\pi^M=0.337$. On a finely-discretized price interval [1, 3], the derivative of each firm's best response function (with respect to its rival's price) is 0.42 at the NE and at most 0.442. Further, $BR_i$ maps [1, 3] to [1.32, 1.80]. Up to this numerical check, the best response function is a contraction mapping on [1, 3], so there is a unique NE on that interval -- to which best response sequences converge -- as for games analysed in Chapter 4. Prices are strategic complements -- a firm's optimal price rises with its rival's price.
+and earns profit $\pi_i(p)=(p_i-c)q_i(p)$. As discussed in the course notes, $J_i(u)=-\pi_i(u)$. As in~\cite{calvano2020}, we take $a=2$, $a_0=0$, $c=1$ and product differentiation parameter $\mu=0.25$. With continuously-set prices, there is a unique Nash equilibrium (NE) of the stage game at $p^N=1.473$ and each firm earns $\pi^N=0.223$. The jointly-profit-maximising (monopoly) price is $p^M=1.925$ -- giving each firm $\pi^M=0.337$. On a finely discretised price interval $[1,3]$, the derivative of each firm's best response function (with respect to the other firm's price) is 0.42 at the NE and at most 0.442. Further, $BR_i$ maps $[1,3]$ into $[1.32,1.80]$. Up to this numerical check, the best response function is a contraction mapping on $[1,3]$ and so there is a unique NE on this interval -- to which best response sequences converge -- as for other games analysed in Chapter~4. Prices are strategic complements -- a firm's optimal price increases with its rival's price.
 
-As in~\cite{calvano2020}, each firm selects from a set of $m=15$ equally-spaced prices on $[p^N-\xi(p^M-p^N),p^M+\xi(p^M-p^N)]$ ($\xi=0.1$, giving $[1.428,1.970]$). We present results in terms of the profit gain
+As in~\cite{calvano2020}, each firm chooses from a set of $m=15$ equally spaced prices on $[p^N-\xi(p^M-p^N), p^M+\xi(p^M-p^N)]$ (with $\xi=0.1$, giving $[1.428,1.970]$). We express results in terms of the profit increase
 \begin{equation}
 \Dl_i=\frac{\bar\pi_i-\pi^N}{\pi^M-\pi^N},
 \label{eq:gain}
 \end{equation}
-where $\bar\pi_i$ is firm $i$'s long-run average profit. $\Delta_i=0$ represents competitive pricing and $\Delta_i=1$ monopoly pricing. Firms can achieve profit gains exceeding 1 by capturing demand from their rival at high prices. The overall profit gain is the average across firms.
+where $\bar\pi_i$ is firm $i$'s long-run average profit. $\Delta_i=0$ and $1$ correspond to firms competing and monopolising, respectively. Firms can realise profit increases greater than $1$ by taking customers away from their rival and charging high prices. Overall profit increase is the average of the two firms' profit increases.
 
 \subsection{Repeated game and strategies}
-The stage game is played indefinitely with discount factor $\delta\in[0,1)$ (0.95 unless stated). As in~\cite{calvano2020},
-firms have one-period memory: the state is $s_t=(p_{1,t-1},p_{2,t-1})\in\mathcal S=\Omega^2$, with $|\mathcal S|=225$.
-A (pure, stationary) strategy is a map $\sigma_i:\mathcal S\to\Omega$. From any initial state $s_0\in\mathcal S$, a
-profile $\sigma=(\sigma_1,\sigma_2)$ defines a deterministic sequence of states that eventually enters a limit cycle $\mathcal C$. Firm $i$'s
-value from state $s$ is $V_i^\sigma(s)=\sum_{t\ge0}\delta^t\pi_i(p_t)$ with $s_0=s$. We consider two equilibrium concepts, differing only in the set of initial states considered. Let $V_i^{*}(s)=\sup_{\sigma_i'}V_i^{(\sigma_i',\sigma_{-i})}(s)$,
-where $\sigma_i'$ ranges over \emph{all} strategies, of any memory.
+The stage game is played indefinitely with discount factor $\delta\in[0,1)$ ($0.95$ unless indicated otherwise). As in~\cite{calvano2020}, firms use one-period memory. The state is $s_t=(p_{1,t-1},p_{2,t-1})\in\mathcal S=\Omega^2$ and there are $|\mathcal S|=225$ such states. A (pure) strategy is a function $\sigma_i:\mathcal S\to\Omega$. From any initial state $s_0\in\mathcal S$, a strategy profile $\sigma=(\sigma_1,\sigma_2)$ generates a deterministic sequence of states which eventually enters a limit cycle $\mathcal C$. Firm $i$'s value from state $s$ is $V_i^\sigma(s)=\sum_{t\ge0}\delta^t\pi_i(p_t)$ with initial state $s_0=s$. We consider two equilibrium concepts which differ only in the sets of states considered. Let $V_i^*(s)=\sup_{\sigma_i'}V_i^{(\sigma_i',\sigma_{-i})}(s)$, where $\sigma_i'$ runs over all strategies (of any memory-length).
 \begin{itemize}
-\item $\sigma$ is a \emph{Nash equilibrium on its limit cycle} (NE) if $V_i^{\sigma}(s)=V_i^{*}(s)$ for both firms and every
-$s\in\mathcal C$: from any state of long-run play, no deviation of any length, through any states, is profitable. This is
-an NE of the repeated game that starts on the cycle, the game the converged algorithms actually play.
-\item $\sigma$ is \emph{subgame perfect} (SPE) if the same holds for every $s\in\mathcal S$, including states that are never
-reached (equivalently, a Markov perfect equilibrium, and an SPE after every finite history). By the one-shot deviation
-principle, it suffices that no one-period deviation is profitable at any state when the firm's own continuation is $\sigma_i$.
+\item $\sigma$ is a \emph{Nash equilibrium on its limit cycle} if $V_i^\sigma(s)=V_i^*(s)$ for both firms and for all $s\in\mathcal C$. No firm can profitably deviate (for any number of periods and through any states) from the long-run pattern of play. This constitutes an NE of the repeated game which begins on the limit cycle -- and which the converged algorithms actually play.
+\item $\sigma$ is \emph{subgame perfect} (SPE) if the above holds for all $s\in\mathcal S$ (including those never visited) -- or equivalently, $\sigma$ constitutes a Markov perfect equilibrium and an SPE following any finite history. By the one-shot deviation principle, it is sufficient that no single-period deviations are profitable at any state when a firm plays its own strategy as its continuation.
 \end{itemize}
-Every SPE is an NE, but not vice versa. An NE strategy may specify sub-optimal actions at states that are never visited in long-run play.
+All SPEs are NEs but not conversely. An NE strategy may specify non-optimal actions at states which are never visited in long-run play.
 
-With $\sigma_{-i}$ held constant, firm $i$ solves a Markov decision process with transitions
-$s'=(a_i,\sigma_{-i}(s))$ (ordered by firm) and rewards $\pi_i(a_i,\sigma_{-i}(s))$. The optimal action values satisfy
+With $\sigma_{-i}$ fixed, firm $i$ solves a Markov decision process where, from state $s$, it transitions to $s'=(a_i,\sigma_{-i}(s))$ (firm~1 then~2) and receives reward $\pi_i(a_i,\sigma_{-i}(s))$. Optimal action values satisfy
 \begin{equation}
 Q_i^{*}(s,a_i)=\pi_i\big(a_i,\sigma_{-i}(s)\big)+\delta\max_{a_i'}Q_i^{*}(s',a_i').
 \label{eq:bellman}
 \end{equation}
-We solve~\eqref{eq:bellman} using value iteration to a precision of $10^{-10}$. The resulting greedy strategy provides the exact best response $BR_i(\sigma_{-i})$, optimal from every state. Because $\sigma_{-i}$ depends only on the last prices, an optimal
-policy of this Markov decision process is optimal among all strategies, so $V_i^{*}(s)=\max_aQ_i^{*}(s,a)$: comparing
-with $V_i^{*}$ tests against every possible deviation, not only one-period-memory ones. Best responses to strategies are thus computable rather than learned. This enables us to construct exact optimizing strategies and perform exact equilibrium analyses.
+We solve~\eqref{eq:bellman} to within $10^{-10}$ and obtain a `greedy' strategy which is the exact best response $BR_i(\sigma_{-i})$ from all states. Since $\sigma_{-i}$ depends only on past prices, an optimal strategy for this Markov decision process is optimal across all strategies. Thus $V_i^*(s)=\max_a Q_i^*(s,a)$ and so we compare against all possible deviations (not just one-period memory ones) to test for equilibria. Best responses to strategies can therefore be determined (rather than learnt) and we use this to construct optimal strategies and conduct equilibrium analyses.
 
-\textbf{Folk theorem.} Grim trigger at the monopoly price (revert forever to $p^N$ after any deviation) is
-an SPE if and only if
+\textbf{Folk theorem.} Grim trigger (returning forever to $p^N$ following any deviation) constitutes an SPE if and only if
 \begin{equation}
 \delta\ \ge\ \delta^{*}=\frac{\pi^{\mathrm{dev}}-\pi^{M}}{\pi^{\mathrm{dev}}-\pi^{N}}=0.393,
 \label{eq:grim}
 \end{equation}
-where $\pi^{\mathrm{dev}}=0.412$ is the profit of the best deviation (to 1.662) against $p^M$. On the price grid, the critical value is 0.395. Consequently, collusive behaviour at nearly-monopoly prices is an SPE for every $\delta\ge0.4$.
-Competitive pricing (repeating the stage game NE) is an SPE for every $\delta$. More generally, a constant symmetric grid
-price $p_k$ is sustainable by Nash reversion if and only if
-$\pi_k\ge(1-\delta)\,\pi_k^{\mathrm{dev}}+\delta\,\pi^{\mathrm{pun}}$. Replacing $\pi^{\mathrm{pun}}$ by the pure
-minmax payoff gives an upper bound for \emph{any} pure SPE with a constant symmetric price (threshold 0.364 for the
-joint-profit grid price). We use the largest profit gain satisfying the Nash-reversion condition as the ``max SPE''
-benchmark; grim trigger attains it, so it is a lower bound on the best pure SPE, and the minmax condition is an upper
-bound.
+where $\pi^{\mathrm{dev}}=0.412$ is the profit from the best deviation (to 1.662) against $p^M$. On the price grid, the critical value is 0.395. Consequently, collusive behaviour at near-monopoly prices constitutes an SPE for all $\delta\ge0.4$. Competitive behaviour (repeating the stage game NE) is an SPE for all $\delta$. More generally, a constant symmetric price $p_k$ can be sustained by Nash reversion if and only if $\pi_k\ge(1-\delta)\pi_k^{\mathrm{dev}}+\delta\pi^{\mathrm{pun}}$. Substituting $\pi^{\mathrm{pun}}$ with the pure minmax profit provides an upper bound on the maximum profit obtainable by any pure SPE with constant symmetric price (critical value 0.364 for the joint-profit grid price). We use the largest profit increase satisfying the Nash reversion condition as a `max SPE' benchmark. Grim trigger attains this and so provides a lower bound on the best pure SPE. The minmax condition provides an upper bound.
 
 \subsection{Diagnostics}
-\textbf{Exploitability.} For a strategy profile $\sigma$ with limit cycle $\mathcal C$, firm $i$'s exploitable gain (relative to its own best response) averaged over states in $\mathcal C$ is:
+\textbf{Exploitability.} For a strategy profile $\sigma$ with limit cycle $\mathcal C$, firm $i$'s exploitable profit increase (relative to its own best response) across states in $\mathcal C$ is:
 \begin{equation}
 \eta_i=\frac{1}{|\mathcal C|}\sum_{s\in\mathcal C}\frac{V_i^{*}(s)-V_i^{\sigma}(s)}{V_i^{\sigma}(s)},\quad
 V_i^{*}(s)=\max_{a}Q_i^{*}(s,a).
 \label{eq:eta}
 \end{equation}
 
-\textbf{Three equilibrium tests.} Table~\ref{tab:tests} specifies the states and types of strategy deviation analysed for each of three equilibrium tests. The
-\emph{on-path test} of~\cite{calvano2020}, which they report as the share of ``Nash equilibria'', computes each
-firm's action values with its \emph{own} continuation fixed at $\sigma_i$ and checks that the learned action is
-optimal on the cycle. While necessary for establishing an NE, this test does not guarantee that an NE exists. Indeed, when
-$\sigma_i$ is sub-optimal off the path, a firm can gain from multi-period deviations through off-path states, something missed by this test. The \emph{NE test} requires $V_i^{\sigma}=V_i^{*}$ at every cycle state for both firms, i.e.\
-$\eta_1=\eta_2=0$; numerically, a profile passes when $\eta_1,\eta_2\le10^{-6}$ (every term of~\eqref{eq:eta} is
-nonnegative). The \emph{SPE test} requires the same at all 225 states; it is computed either as a relative one-shot loss
-of at most $10^{-9}$ at every state or as a relative value gap $(V_i^{*}(s)-V_i^{\sigma}(s))/V_i^{\sigma}(s)$ of at most
-$10^{-6}$ at every state. The on-path test uses a relative one-shot loss of at most $10^{-9}$ on the cycle. All values are computed using dynamic programming to the specified tolerances. Mathematically, SPE $\Rightarrow$ NE $\Rightarrow$ on-path, and in
-every experiment the empirical shares passing the numerical tests preserve this ordering.
+\textbf{Three equilibrium tests.} Table~\ref{tab:tests} identifies the states and types of deviations analysed for each of three equilibrium tests. As discussed in~\cite{calvano2020}, the `on-path' test determines whether each firm's actions are optimal on the limit cycle when each firm holds its own strategy $\sigma_i$ as its continuation. While necessary for identifying an NE, this test does not ensure that one exists. If $\sigma_i$ is sub-optimal off-path then firms may profitably deviate over multiple periods through off-path states -- something which this test does not detect. The NE test requires that $V_i^\sigma=V_i^*$ for both firms at all states in $\mathcal C$ -- equivalently $\eta_1=\eta_2=0$. Numerically, a strategy profile passes this test if $\eta_1,\eta_2\le10^{-6}$ (all terms in~\eqref{eq:eta} are non-negative). The SPE test requires the same condition to hold for all 225 states. It can be computed either as a one-period relative loss of at most $10^{-9}$ at all states, or as a relative difference $(V_i^*(s)-V_i^\sigma(s))/V_i^\sigma(s)$ of at most $10^{-6}$ at all states. The on-path test employs a one-period relative loss of at most $10^{-9}$ on the limit cycle. All values are computed to the specified precisions using dynamic programming. As mentioned, SPE implies NE which in turn implies on-path -- and in all experiments, the observed fractions of strategy profiles passing these tests maintain this order.
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{What each equilibrium test covers.}
+\caption{What each test covers.}
 \label{tab:tests}
 \begin{tabular}{@{}lp{0.2\columnwidth}p{0.3\columnwidth}l@{}}
 \toprule
@@ -152,66 +127,40 @@ SPE & all of $\mathcal S$ & any length, any states & SPE \\
 \end{tabular}
 \end{table}
 
-\textbf{Coercion index.} Fix a Q-learner's strategy $\sigma_L$. Then allow a new optimizing rival to play $BR(\sigma_L)$ and begin play from the competitive price grid state. The Q-learner's long-run profit gain is its coercion index. A high index indicates that a firm's strategy effectively forces its opponent to best-respond with cooperation. Indices close to (or less than) zero indicate that a firm's strategy can be exploited (without facing retaliation). Note that this analyses only one starting state and one best response -- it does not reveal the nature of any punishment scheme used.
+\textbf{Coercion index.} Fix a Q-learner's strategy $\sigma_L$. Then allow a new optimising firm to play $BR(\sigma_L)$ and start from the competitive price grid state. The Q-learner's long-run profit increase is its coercion index. A high index indicates that a firm successfully forces its rival to best-respond by colluding. Indices near (or below) zero indicate that a firm's strategy can be exploited (without facing retaliatory action). Again, however, only one initial state and one best response are analysed -- and so nothing is revealed about any penalty mechanism.
 
 % =====================================================================================================================
-\section{Agents and Experimental Design}
+\section{Agents and Experimental Setup}
 \label{sec:agents}
 
-\textbf{Q-learner.} Each Q-learner maintains a value function table $Q(s,a)$ and at each period updates
-$Q(s_t,a_t)\leftarrow(1-\alpha)Q(s_t,a_t)+\alpha[\pi_t+\delta\max_aQ(s_{t+1},a)]$ with $\alpha=0.15$. It explores
-$\varepsilon$-greedily with $\varepsilon_t=e^{-\beta t}$, $\beta=4\times10^{-6}$, starting from $Q_0(s,a)$ equal to
-the discounted payoff of price $a$ against a uniformly random rival~\cite{calvano2020}. Convergence of a learner's strategy is achieved when its greedy strategy does not change for $10^5$ periods (Section~9.5 of~\cite{pavel2016}). We also use a ``flat''
-start, $Q_0\equiv$ const.
+\textbf{Q-learner.} Each Q-learner maintains a $Q$-value table and updates $Q(s_t,a_t)\leftarrow(1-\alpha)Q(s_t,a_t)+\alpha[\pi_t+\delta\max_a Q(s_{t+1},a)]$ with $\alpha=0.15$. It explores using an $\varepsilon$-greedy procedure with $\varepsilon_t=e^{-\beta t}$ ($\beta=4\times10^{-6}$) and starts with $Q_0(s,a)$ equal to the discounted payoff of price $a$ against a randomly chosen rival~\cite{calvano2020}. A learner's strategy converges when its greedy strategy remains unchanged for $10^5$ periods (Section~9.5 of~\cite{pavel2016}). We also use a `flat' initialisation, $Q_0\equiv\text{const}$.
 
-\textbf{Reactive optimizer.} At regular intervals (every $K$ periods), this optimizer recalculates and plays an exact best response (given by \eqref{eq:bellman}) to a learner's current greedy strategy. Thus it implements best response dynamics in strategy space (Section 9.3.1 of~\cite{pavel2016}). Unlike the planning optimizer, it does not recognize that a learner may adapt its strategy. Experiment termination occurs when a learner's strategy has been stable for $10^5$ periods and a new best response does not alter play. The optimizer's strategy is then optimal at every state. Consequently, whenever the learner best-responds on the limit cycle, the pair of strategies forms an NE. Only if the learner's strategy is also optimal at every state does the pair form an SPE.
+\textbf{Reactive optimiser.} At regular intervals (every $K$ periods) this optimiser re-computes and plays an exact best response (given by~\eqref{eq:bellman}) to a Q-learner's current greedy strategy. Hence it implements best response dynamics in strategy space (Section~9.3.1 of~\cite{pavel2016}). Unlike the planning optimiser, it does not recognise that a learning firm may alter its strategy. Play stops when a learner's strategy has been stable for $10^5$ periods and a new best response does not alter play. At this point the optimiser's strategy is optimal at all states. Whenever the learner best-responds on the limit cycle, the strategy pair therefore constitutes an NE. Only when the learner's strategy is also optimal at all states does the strategy pair constitute an SPE.
 
-\textbf{Planning optimizer.} This optimizer commits to a strategy $\sigma_O$ which maximizes its own long-run profit assuming that a learner ultimately best-responds to it. Thus it acts as a Stackelberg leader (in strategy space) (Chapter 7 of~\cite{basar1999}). The optimizer seeks to maximize its long-run (limit cycle) profit (averaged across all 225 initial states). The learner (follower) maximizes discounted profits (breaking ties by favouring the lowest price). We search over all constant prices, two classes of reactive strategies (parameterized by (own price, target rival price, punishment price)) -- comprising $2\times15^3$ strategies -- and the full strategy space (using simulated annealing -- performing 24 restarts of $2\times10^5$ steps for each value of $\delta$). New Q-learners then play against each optimizer's best-committed strategy.
+\textbf{Planning optimiser.} This optimiser commits to a strategy $\sigma_O$ which maximises its own long-run profit assuming that a learning firm will eventually best-respond to it. It therefore acts as a Stackelberg leader (in strategy space) (Chapter~7 of~\cite{basar1999}). It seeks to maximise its own long-run (limit cycle) profit (averaged across all 225 initial states). The learning firm (follower) maximises its discounted profits (preferring the lower price in case of ties). We search over all constant prices and two classes of reactive strategies (characterised by (own price, target rival price, punishment price)) -- a total of $2\times15^3$ strategies -- as well as over the complete strategy space (using simulated annealing -- 24 runs of $2\times10^5$ steps for each $\delta$ value). New Q-learners then compete against each optimiser's best-committed strategy.
 
-\textbf{Actor-critic.} To assess whether our results are specific to Q-learning, we extend the stateless softmax
-reinforcement-learning update of Section~9.4 of~\cite{pavel2016} to the Markov state $s_t=(p_{1,t-1},p_{2,t-1})$ as a
-model-free tabular actor-critic~\cite{sutton2018} (like Q-learning, it observes last period's prices rather than only
-its own payoff, while unlike the optimizers it does not know the demand system): a TD(0) critic $V(s)$ initialized to
-the mean $\bar Q_0$ of $Q_0$ with rate 0.15, preferences $\theta(s,a)$, and a softmax policy
-$\pi(\cdot|s)\propto e^{\theta(s,\cdot)/\tau_t}$ whose temperature decays at the same rate $\beta$ as the Q-learner's
-exploration. With TD error $d_t=\pi_t+\delta V(s_{t+1})-V(s_t)$, the critic adds $0.15\,d_t$ to $V(s_t)$ and the actor
-adds $\alpha_a d_t(\mathbf 1_{a=a_t}-\pi(a|s_t))$ to $\theta(s_t,a)$, with $\alpha_a\in\{0.15,1\}$ (the policy gradient
-without its $1/\tau_t$ factor).
+\textbf{Actor-critic.} To investigate whether our results depend on Q-learning, we extend the stateless softmax reinforcement learning update of Section~9.4 of~\cite{pavel2016} to incorporate the Markov state $s_t=(p_{1,t-1},p_{2,t-1})$ and thereby define a model-free tabular actor-critic~\cite{sutton2018} (as for Q-learning, this agent observes last-period prices -- not just its own payoff -- but, unlike the optimisers, does not know the demand function). With TD(0) critic $V(s)$ initialised to the mean $\bar Q_0$ of $Q_0$ and also with rate 0.15, and preferences $\theta(s,a)$, the actor employs a softmax strategy $\pi(\cdot|s)\propto\exp[\theta(s,\cdot)/\tau_t]$ where $\tau_t$ decays at the same rate ($\beta$) as the Q-learner's exploration rate. The critic adds $0.15\,d_t$ to $V(s_t)$ where $d_t=\pi_t+\delta V(s_{t+1})-V(s_t)$, and the actor adds $\alpha_a d_t(\mathbf 1_{a=a_t}-\pi(a|s_t))$ to $\theta(s_t,a)$, for $\alpha_a\in\{0.15,1\}$ (the policy gradient omitting the $1/\tau_t$ term).
 
-\textbf{Protocol.} Table~\ref{tab:protocol} summarizes initial conditions, convergence criteria and experimental parameters. Unless stated otherwise, 1,000 independent sessions were run with fixed random seeds. All sessions converged before their period caps, except 15 in the runs behind `Other opponents' (Section~\ref{sec:reactive}).
+\textbf{Protocol.} Table~\ref{tab:protocol} summarises the setup. Unless specified otherwise, 1000 independent experiments were conducted using fixed random number seeds. All but 15 of those completed prior to hitting their respective time-limits (see `Re-opening self-play', Section~\ref{sec:reactive}).
 
-\textbf{Code and data.} All code (\texttt{run.py}, \texttt{extension.py}, \texttt{novelty.py}, \texttt{paper\_suite.py}, \texttt{gaps.py}, \texttt{spe\_check.py} and \texttt{revision.py}), saved session CSVs (with 50- and 100-price SPE re-checks saved in summary form alongside per-session grid records), and exact commands mapping to every table and figure (\texttt{README.md}, \texttt{docs/experiments.md}) are at \url{https://github.com/m-djawadi/learners-meet-optimizers} (Python~3.13, NumPy~2.5, Numba~0.68, SciPy~1.18, Matplotlib~3.11; rerunning a sample of commands with the fixed seeds reproduced the saved outputs).
+\textbf{Code and data.} All code (\texttt{run.py}, \texttt{extension.py}, \texttt{novelty.py}, \texttt{paper\_suite.py}, \texttt{gaps.py}, \texttt{spe\_check.py} and \texttt{revision.py}), together with saved session CSVs (with 50- and 100-price SPE rechecks stored in summary form alongside per-session grid records), as well as exact commands to generate the results shown in all tables and figures (\texttt{README.md} and \texttt{docs/experiments.md}) are available at \url{https://github.com/m-djawadi/learners-meet-optimizers}. Re-executing selected commands (with fixed random number seeds) reproduced the stored results.
 
 \begin{table}[t]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\caption{Experimental protocol.}
+\caption{Protocol.}
 \label{tab:protocol}
 \begin{tabular}{@{}p{0.2\columnwidth}p{0.77\columnwidth}@{}}
 \toprule
-Market & Logit, $a=2$, $a_0=0$, $c=1$, $\mu=0.25$ (also 0.1, 0.5); $m=15$ prices (also 25, 50, 100), $\xi=0.1$;
-$\delta=0.95$ unless stated. \\
-Q-learner & $\alpha=0.15$; $\varepsilon_t=\varepsilon_0e^{-\beta t}$, $\beta=4\times10^{-6}$, $\varepsilon_0=1$ (0.1 when learning
-resumes after an exploit; 0.05 and 0.2 as checks); $Q_0(s,a)$ = payoff of $a$ against a uniform rival$/(1-\delta)$, or a
-constant (``flat''). Converged when the greedy strategy is unchanged for $10^5$ periods. Cap: $10^9$ periods
-(replication), $5\times10^7$ (robustness, re-learning, planning validation), $2\times10^7$ (other learner--optimizer
-runs), $10^7$ (converged learner vs other rivals). \\
-Reactive optimizer & Exact best response by value iteration (tolerance $10^{-10}$, warm-started), recomputed every $K$
-periods ($10^3$, $10^4$, $10^5$, or when the learner settles); first policy: best response to the learner's initial greedy
-strategy. Stops when the learner is converged and a fresh best response changes nothing. \\
-Two optimizers & Alternate exact best responses (firm 2, then firm 1), keeping the current action under ties
-($10^{-9}$). Stop at a fixed point, a repeated pair or 60 rounds. \\
-Planning optimizer & Maximizes its long-run profit averaged over all 225 starting states, given the follower's exact best
-response. Search: 15 constant prices; $2\times15^3$ rules; simulated annealing, 24 restarts $\times$ $2\times10^5$
-single-state moves, temperature $0.05\to10^{-4}$. Validation: 1,000 fresh Q-learners per $\delta$. \\
-Actor-critic & Critic rate 0.15 ($V_0\equiv\bar Q_0$); actor rate 0.15 or 1; softmax temperature $\tau_t=e^{-\beta t}$
-(floor $10^{-4}$); preferences start at 0 (``flat'') or at $0.01(Q_0-\bar Q_0)$ (``Q start'', same softmax policy as
-$0.01\,Q_0$). Converged when the greedy strategy is unchanged for $10^5$ periods and $\tau_t<10^{-2}$; cap $5\times10^7$. \\
-Evaluation & Limit cycle of the converged greedy strategies; exact values by value iteration (tolerance $10^{-12}$);
-tests as in Table~\ref{tab:tests}. \\
-Sessions & 1,000 per configuration with fixed seeds; 300 at 100 prices and in the $\delta$ and starting-point sweeps of
-Q vs optimizer. \\
+Market & Logit, $a=2$, $a_0=0$, $c=1$, $\mu=0.25$ (and 0.1, 0.5); $m=15$ prices (and 25, 50, 100), $\xi=0.1$; $\delta=0.95$ unless otherwise indicated. \\
+Q-learner & $\alpha=0.15$; $\varepsilon_t=\varepsilon_0 e^{-\beta t}$ ($\beta=4\times10^{-6}$, $\varepsilon_0=1$ (or 0.1 when re-learning commences following an exploitation episode); 0.05 and 0.2 for rechecks). $Q_0(s,a)$ is the payoff of action $a$ against a uniform opponent$/(1-\delta)$ (or a constant -- `flat'). Converged when the greedy policy does not change for $10^5$ periods. Time-limits: $10^9$ (replication); $5\times10^7$ (robustness, re-learning and planning checks); $2\times10^7$ (other learner--optimizer experiments); $10^7$ (converged learner vs other opponents). \\
+Reactive optimizer & Computes (to tolerance $10^{-10}$) and re-computes every $K$ periods ($K=10^3$, $10^4$, $10^5$ or when the learner has converged) the exact best response to the learner's policy. Initial policy is best response to the learner's initial greedy policy. Stops when the learner has converged and a new best response does not alter anything. \\
+Two optimizers & Alternately compute exact best responses (first firm~2 then firm~1) and maintain current actions in case of ties ($10^{-9}$). Stop at a fixed point, or after a repeated pair or 60 rounds. \\
+Planning optimizer & Chooses its own policy to maximise the average long-run profit across all 225 initial states, given the follower's exact best response. Searches over 15 fixed prices and $2\times15^3$ policies. Simulated annealing is used with 24 re-starts $\times$ $2\times10^5$ single-state moves. Temperature decreases from 0.05 to $10^{-4}$. 1000 new Q-learners were used to check for each $\delta$. \\
+Actor-critic & Critic learning rate 0.15 ($V_0\equiv\bar Q_0$); actor learning rate 0.15 or 1. Softmax temperature $\tau_t=e^{-\beta t}$ (minimum $10^{-4}$). Preferences initially zero (`flat') or $0.01(Q_0-\bar Q_0)$ (`Q start', with the same softmax policy as for $0.01\,Q_0$). Converged when the greedy policy does not change for $10^5$ periods and $\tau_t<10^{-2}$. Time-limit $5\times10^7$. \\
+Evaluation & Limit cycle of converged greedy policies. Exact values computed to tolerance $10^{-12}$. As in Table~\ref{tab:tests}. \\
+Sessions & 1000 experiments per setup (fixed random seeds); 300 at 100 prices and in $\delta$ and initial state sweeps (Q vs optimizers). \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -223,7 +172,7 @@ Q vs optimizer. \\
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Replication of Table I of~\cite{calvano2020} (baseline, 1,000 sessions).}
+\caption{Replication of Table I of~\cite{calvano2020} (baseline, 1000 experiments).}
 \label{tab:replication}
 \begin{tabular}{lcc}
 \toprule
@@ -233,20 +182,19 @@ Average profit gain $\Dl$ & 0.849 & 0.849 \\
 Constant / 2-cycle / $\ge$3-cycle & .643/.238/.119 & .613/.274/.113 \\
 On-path test (``Nash equilibria''~\cite{calvano2020}) & 0.505 & 0.491 \\
 Q-loss on path / all states & .002/.018 & .0018/.0181 \\
-NE on the cycle (NE test) & -- & 0.000 \\
+NE on cycle (NE test) & -- & 0.000 \\
 Subgame perfect (SPE test) & ``very rarely'' & 0.000 \\
 One-period undercut unprofitable & $>95\%$ & 95.7\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:replication} compares our replication with~\cite{calvano2020}. The average profit gain matches to three decimal places, and the other differences are within the variation expected between independent draws of 1,000 sessions. The impulse response also matches: after a one-period undercut the rival cuts its own price in the next period, and both prices then return to their previous level over about seven periods (Fig.~\ref{fig:irf}). The undercut does not pay in 95.7\% of sessions. Profit gains range from 0.70 to 0.89 on a $10\times10$ grid of $\alpha$ and $\beta$, so collusion is not specific to the baseline parameters. This punishment--reward pattern is the standard evidence that the algorithms collude.
+As noted above (Table~\ref{tab:replication}), our results match~\cite{calvano2020} to three decimal places for average profit gain and are within the expected variation across 1000 independent sets of experiments. As discussed in detail later, following a one-period undercut the rival lowers its price in the subsequent period and both prices return to their original levels over about seven periods (Fig.~\ref{fig:irf}). Furthermore, in 95.7\% of experiments an undercut does not prove profitable. Profit gains range from 0.70 to 0.89 on a $10\times10$ grid of $\alpha$ and $\beta$ -- so collusion is not restricted to the baseline parameterisation. As noted, the pattern of punishments and rewards is typical evidence of algorithmic collusion.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\columnwidth]{D2_impulse_response.pdf}
-\caption{Average prices after firm~1 undercuts to its static best response for one period ($\tau=0$), over every
-state of the limit cycle in 1,000 sessions (95\% CI).}
+\includegraphics[width=0.82\columnwidth]{D2_impulse_response.pdf}
+\caption{Average prices following firm~1's one-period undercut to its static best response ($\tau=0$) for all states of the limit cycle across 1000 experiments (95\% CI).}
 \label{fig:irf}
 \end{figure}
 
@@ -254,26 +202,24 @@ state of the limit cycle in 1,000 sessions (95\% CI).}
 \section{Is Learned Collusion an Equilibrium?}
 \label{sec:audit}
 
-\textbf{Exact best responses.} Against a static learned strategy, the exact best response earns on average 15.9\% more, close to the 17.5\% of~\cite{demoraes2026}. At most 0.3\% of sessions pass the NE test (0.3\% in one set of 1,000 seeds, none in another) and none passes the SPE test, although 49\% pass the on-path test. On a 100-price grid, 70\% pass the on-path test but none passes the NE test. To verify that the tests recognize genuine equilibria, we also applied them to grim trigger on the grid: both pass for every $\delta\ge0.395$ and fail below. Permanent Nash pricing passes both for every $\delta$. The learned strategies therefore fail tests that genuine equilibria pass. The on-path test is too lenient because it presumes that the firm's own off-path behaviour is optimal. The low equilibrium rate does not depend on which states are tested: it is already below 0.5\% on the cycle alone, and requiring optimality at every state (SPE) can only lower it.
+\textbf{Exact best responses.} Against a static learned policy, exact best responses achieve on average 15.9\% higher profits -- close to the 17.5\% of~\cite{demoraes2026}. At most 0.3\% of experiments (and none in another set of 1000 seeds) pass the NE test -- none pass the SPE test. However, 49\% pass the on-path test. On a 100-price grid 70\% pass the on-path test but none pass the NE test. To confirm that the tests recognise real equilibria, we also applied them to `grim trigger' on the grid. Both tests are passed for all $\delta\ge0.395$ and failed for smaller $\delta$. Permanent Nash pricing passes both tests for all $\delta$. As noted, learned policies fail tests that real equilibria pass. Moreover, the on-path test is too lenient since it assumes that a firm's off-path behaviour is optimal. The low proportion of experiments passing the tests does not depend on which states are analysed -- it is already below 0.5\% for the limit cycle alone. Requiring optimality at all states (SPE) can only cause this proportion to fall further.
 
-\textbf{Why it is not a Nash equilibrium.} Comparing each learner's $Q$-values with the exact continuation values implied by its rival's converged strategy reveals a sharp asymmetry. Along the limit cycle the learners are accurate: in 97\% of 1,000 fresh sessions, every on-path $Q$-value lies within 1\% of its true value. Off the cycle they err in one direction. In all 999 sessions with a profitable deviation, the first step of the best deviation is undervalued, by a median of 17.5\%, although it would raise discounted profit by a median of 16.8\%. (The remaining session is an NE on its cycle.) Each learner thus plays optimally given valuations that are accurate on the path of play and pessimistic off it, the pattern of a \emph{self-confirming equilibrium}~\cite{fudenberg1993} that~\cite{demoraes2026} suggested.
+\textbf{Why not a Nash equilibrium.} Comparing each learner's $Q$-values with the exact continuation values associated with its opponent's converged policy reveals a key asymmetry. Along the limit cycle, learners perform well -- in 97\% of 1000 new experiments all on-path $Q$-values are within 1\% of their true values. Away from the cycle, however, they make errors in one direction. For all 999 experiments in which there was a profitable deviation, the first step of the best deviating action was undervalued by a median of 17.5\% -- though it would increase discounted profits by a median of 16.8\%. Each learner therefore plays optimally based on beliefs which are accurate on the path of play but pessimistic away from it. This constitutes a self-confirming equilibrium~\cite{fudenberg1993} -- as suggested by~\cite{demoraes2026}.
 
-The formal definition asks for beliefs about the rival's \emph{strategy} that are correct along the path of play and against which the learned play is optimal; beliefs off the path are unrestricted. Let each firm believe that its rival follows its learned play on the cycle and answers any deviation with the minmax price forever. This belief is correct on the path, and following the cycle is optimal against it if and only if, at every $s\in\mathcal C$,
+Formally, self-confirming equilibria require that a firm holds beliefs about its opponent's policy which are correct on the path of play and with respect to which it plays optimally. Off the path, beliefs are unrestricted. Suppose each firm believes that its opponent will follow its learned policy on the limit cycle and will forever respond to any deviation by setting its price to the minmax value. Then, on the path of play, this belief is correct and following the limit cycle is optimal in response to it if and only if for all $s\in\mathcal C$,
 \begin{equation}
 V_i^{\sigma}(s)\ \ge\ \max_{a\ne\sigma_i(s)}\pi_i\big(a,\sigma_{-i}(s)\big)+\frac{\delta}{1-\delta}\,v_i,
 \label{eq:sce}
 \end{equation}
-where $v_i$ is the firm's pure minmax profit. Condition~\eqref{eq:sce} holds for both firms in all 1,000 sessions, with a margin of at least 11\% of $V_i^{\sigma}(s)$, so every learned pair is a self-confirming equilibrium of the repeated game. It also implies that each learned price path could be supported by some NE of the repeated game: what fails is not the path but the learned response off it. The pairings thus form a hierarchy, $\text{SPE}\Rightarrow\text{NE}\Rightarrow\text{self-confirming}$: two optimizers attain the top rung, a learner paired with an optimizer frequently reaches the middle rung, and two learners almost always settle on the bottom rung.
+where $v_i$ is firm $i$'s pure minmax profit. Both firms satisfy this condition in all 1000 experiments -- with margins of at least 11\% of $V_i^\sigma(s)$. Consequently, every learned policy pair constitutes a self-confirming equilibrium of the repeated game. Moreover, each learned price path could be sustained by some NE of the repeated game -- it is the off-path response which fails to be optimal. As indicated, there is a hierarchy of equilibria: $\text{SPE}\Rightarrow\text{NE}\Rightarrow\text{self-confirming}$. Two optimizers achieve the top level; a learner and an optimizer often reach the middle level; and two learners almost always reach the lowest level.
 
-\textbf{Exploiting a learner does not greatly benefit consumers.} If a firm plays the exact best response to a static learned strategy, its profit gain rises to 1.34 and the learner's falls to 0.08, a joint gain of 0.71. Optimal exploitation is a sustained undercut (about 1.69 against the learner's 1.88). The mean price barely changes (1.78, against 1.79 before and $p^N=1.47$), but consumers switch to the lower-priced firm. Expected consumer surplus per period, the logit log-sum $\mu\log(e^{a_0/\mu}+\sum_i e^{(a-p_i)/\mu})$ up to a constant, rises from 0.434 to 0.463 (paired difference 0.029$\pm$0.005); it rises in 623 sessions and falls in 310. This closes about a tenth of the gap to the competitive level (0.715), so exploitation mainly transfers profit between firms and does not restore competition. Table~\ref{tab:extension} shows what happens next. If the exploiter commits to its best response while the learner resumes learning (exploration restarts at $\varepsilon_0=0.1$), the roles reverse: the learner learns to undercut, and the committed firm's profit gain falls to 0.026, below its learned level in 95\% of sessions. If both firms re-learn after each exploitation, collusion returns in every round and ends higher than before (0.886 in round 4), and higher than when learning is simply reopened without exploitation (0.825), while consumer surplus ends lower (0.412 against 0.434). Exploitability (mean of both firms) rises from 15.9\% to 18.5\%. The same ordering holds for $\varepsilon_0=0.05$ and 0.2 (re-learning only: 0.840 and 0.800; round 4: 0.895 and 0.875). Learning dynamics thus produce collusion robustly, although the learned strategies are not a Nash equilibrium.
+\textbf{Exploiting a learner.} As noted, if a firm plays the exact best response to a static learned policy then its profit gain increases to 1.34 and the learner's falls to 0.08 -- giving a joint gain of 0.71 (Table~\ref{tab:extension}). Optimal exploitation involves a sustained undercut (around 1.69) relative to the learner's 1.88. Again, average prices are virtually unchanged (1.78 versus 1.79 pre-exploitation and $p^N=1.47$) but consumers switch to the lower-priced firm. Expected consumer surplus per period -- equal to the logit log-sum $\mu\log(e^{a_0/\mu}+\sum_i e^{(a-p_i)/\mu})$ up to a constant -- rises to 0.463 (difference $+0.029\pm0.005$) -- rising in 623 experiments and falling in 310. This closes around a tenth of the gap to the competitive level (0.715). As mentioned, exploitation mainly shifts profits between firms and does not restore competitive pricing. What then happens? If one firm commits to its best response and the other re-commences learning (re-setting $\varepsilon_0$ to 0.1), roles reverse -- the learner learns to undercut and the committed firm's profit gain falls to 0.026 -- below its learned level in 95\% of experiments. If both firms re-learn after each round of exploitation then collusion continues in all rounds and ends at a higher level than previously (0.886 in round~4) and also higher than when learning was re-commenced without exploiting (0.825). Consumer surplus, however, ends at a lower level (0.412 versus 0.434). Exploitability (average of both firms' values) rises to 18.5\%. The same pattern occurs for $\varepsilon_0=0.05$ and $0.2$ (re-learning only: 0.840 and 0.800; round~4: 0.895 and 0.875). As discussed, learning induces robust collusion -- but learned policies are not a Nash equilibrium.
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Exploitation and re-learning, starting from the 1,000 converged baseline sessions ($\varepsilon_0=0.1$; 95\%
-CI half-widths $\le0.027$ for $\Dl$, $\le0.6$ points for $\eta$, $\le0.031$ for on-path shares, $\le0.005$ for CS;
-$\eta$: mean of both firms; CS: consumer surplus per period, 0.715 at $p^N$). Firm~1 exploits first; in X3 the exploiter alternates.}
+\caption{Exploitation and re-learning, starting from 1000 converged baseline experiments ($\varepsilon_0=0.1$; 95\% CI half-widths $\le0.027$ for $\Delta$, $\le0.6$ points for $\eta$, $\le0.031$ for on-path proportions and $\le0.005$ for CS). Firm~1 exploits first. In X3 the exploiter switches.}
 \label{tab:extension}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -293,10 +239,7 @@ X3: round 4 & -- & -- & 0.886 & 18.5 & 0.30 & 0.412 \\
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Discount factor. Q vs Q: 1,000 sessions per $\delta$ (independent seed draw from Table~\ref{tab:replication});
-Q vs optimizer: 300 sessions ($\delta<0.95$),
-$K=10^4$. Max SPE: largest symmetric profit gain sustainable by grim trigger on the grid (analytical). NE, SPE: shares
-passing each test. No session in this table passes the SPE test.}
+\caption{Discount factor. Q vs Q: 1000 experiments per $\delta$ (independently sampled from Table~\ref{tab:replication}); Q vs optimizer: 300 experiments ($\delta<0.95$), $K=10^4$. Max SPE: maximum symmetric profit gain sustainable by `grim trigger' on the grid (analytical solution). NE, SPE: proportions of experiments passing each test. No experiment in this table passes the SPE test.}
 \label{tab:delta}
 \begin{tabular}{c|cccccc|ccc}
 \toprule
@@ -313,9 +256,9 @@ $\delta$ & $\Dl$ & Max SPE & $\eta$ (\%) & On-path & NE & SPE & $\Dl$ & NE & SPE
 \end{tabular}
 \end{table}
 
-\textbf{The discount factor and equilibrium status.} Calvano et al.\ find that collusion falls as $\delta$ falls, to around 16\% at $\delta=0.35$, and read this in line with repeated-game theory. Our sweep replicates their graph (Table~\ref{tab:delta}) but not that interpretation. For $0.3\le\delta\le0.5$ the game supports near-monopoly equilibria (max SPE 0.93--1.00), yet learners only achieve 0.16--0.21. At $\delta=0$, where every equilibrium path repeats a stage NE (the best grid NE gives $\Delta=0.117$), 83\% of sessions achieve a profit gain above that of all equilibria. Further, the on-path share increases with $\delta$ while the share passing the NE test falls to 0.3\%, and the SPE share is zero for all $\delta$. Q-learning collusion is therefore not explained by the equilibrium set. Once one firm is an exact optimizer, by contrast, 65--100\% of sessions pass the NE test (none passes the SPE test) and collusion follows the theory: it is close to the stage NE for $\delta\le0.45$ (0.149 at $\delta=0.45$) and increases with patience.
+\textbf{Discount factor and equilibrium status.} As mentioned, Calvano et al.\ find that collusion declines with decreasing $\delta$ to around 16\% at $\delta=0.35$ and interpret this in line with repeated game theory (Table~\ref{tab:delta}). However, for $0.3\le\delta\le0.5$ there exist near-monopoly equilibria (with max SPE of 0.93--1.00) and yet learners only realise 0.16--0.21. At $\delta=0$ (where all equilibrium paths repeat a stage NE -- the best grid NE gives $\Delta=0.117$) 83\% of experiments realise profit gains exceeding all equilibria. Further, the on-path proportion rises with $\delta$ while the proportion passing the NE test falls to just 0.3\% -- and the proportion passing the SPE test remains zero for all $\delta$. Thus, Q-learning does not explain collusion in terms of the set of equilibria. However, once one firm is an exact optimizer, 65--100\% of experiments pass the NE test (none pass the SPE test) and collusion follows the theory -- being close to the stage NE for $\delta\le0.45$ (0.149 at $\delta=0.45$) and rising with $\delta$.
 
-\textbf{How learning leads to collusion.} Tracking 1,000 sessions at intervals of $10^5$ periods shows that collusion emerges abruptly: median $\Delta$ jumps from 0.32 to 0.79 between 0.7 and 1.0 million periods ($\varepsilon$ falling from 0.06 to 0.02), while strategies remain roughly 20\% exploitable. As exploration decays further, exploitability declines slightly and stabilizes around 16\% once $\varepsilon<10^{-3}$. At no checkpoint does the share passing the NE test exceed 0.2\%, and the SPE share remains zero. Strategies thus settle as exploration decays, while they are still exploitable. These checkpoints show an association and do not isolate the effect of exploration decay. Learning converges, but not to a Nash equilibrium of the game being played---an instance of the question raised in Chapter~9 of~\cite{pavel2016}.
+\textbf{How learning leads to collusion.} Monitoring 1000 experiments at intervals of $10^5$ periods shows that collusion emerges suddenly -- with median $\Delta$ rising from 0.32 to 0.79 between 0.7 and 1.0 million periods ($\varepsilon$ reducing from 0.06 to 0.02). Strategies remain broadly 20\% exploitable at this point. As exploration further reduces, exploitability falls slightly and stabilises at around 16\% for $\varepsilon<10^{-3}$. At no point does the proportion of experiments passing the NE test exceed 0.2\% and none pass the SPE test. Strategies therefore stabilise while still being exploitable. As noted, these results indicate an association but do not identify the impact of declining exploration. Learning does converge -- but not to a Nash equilibrium of the game being played. This is an example of the issue highlighted in Chapter~9 of~\cite{pavel2016}.
 
 % =====================================================================================================================
 \section{Learners Meet Reactive Optimizers}
@@ -325,9 +268,7 @@ $\delta$ & $\Dl$ & Max SPE & $\eta$ (\%) & On-path & NE & SPE & $\Dl$ & NE & SPE
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2pt}
-\caption{Who meets whom ($\delta=0.95$, 15 prices, 1,000 sessions; reactive optimizer: $K=10^4$). $\Dl_L$, $\Dl_R$: learner and rival profit
-gains. NE, SPE: shares passing each test (Table~\ref{tab:tests}). $\eta_L$: learner exploitability. The planning
-optimizer commits instead of best-responding, so the tests do not apply.}
+\caption{Who meets whom ($\delta=0.95$, 15 prices, 1000 experiments; reactive optimizer: $K=10^4$). $\Delta_L$ and $\Delta_R$: learner and rival profit gains. NE and SPE: proportions of experiments passing each test (Table~\ref{tab:tests}). $\eta_L$: learner exploitability. Note that the planning optimizer does not best-respond but commits, so tests are not applicable.}
 \label{tab:who}
 \begin{tabular}{lccccccc}
 \toprule
@@ -341,23 +282,23 @@ Optimizer vs optimizer & 0.14 & -- & -- & -- & 99.7\% & 99.7\% & 0 \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:who} summarizes the four markets analysed in this and the next section.
+Table~\ref{tab:who} summarises the four markets analysed here and in the next section.
 
-\textbf{Two optimizers.} Beginning with learned strategies, let the two firms alternately play exact best responses. This constitutes best response dynamics in strategy space. In 99.7\% of sessions, such dynamics result in a fixed point. On average, this occurs in 3.9 rounds. At a fixed point, each strategy is optimal for all states. Hence, the strategy pair is necessarily an SPE, which the SPE test confirms. On average, the resulting $\Delta$ is 0.142 (of the 997 sessions reaching a fixed point). A similar outcome is obtained from 300 randomly chosen initial strategy pairs (0.161). At $\delta=0.95$, collusive SPEs exist. However, best response dynamics seldom identify these (only 5\% of sessions end with $\Delta>0.5$). Thus, the learned collusive strategy is not close to a collusive equilibrium in this sense.
+\textbf{Two optimizers.} Starting from learned policies, let the two firms take turns to play exact best responses. In 99.7\% of experiments this leads to a fixed point. On average this occurs in 3.9 rounds. At a fixed point, each policy is optimal for all states and so the policy pair must be an SPE -- confirmed by the SPE test. On average, $\Delta$ equals 0.142 (of the 997 experiments reaching a fixed point). A similar result is obtained for 300 randomly-sampled initial policy pairs (0.161). At $\delta=0.95$ collusive SPEs exist. However, best-response dynamics rarely identify them (only 5\% of experiments end with $\Delta>0.5$). Hence, the learned collusive policy is not close to a collusive equilibrium in this sense.
 
-\textbf{A learner and an optimizer.} Now allow a new Q-learner (starting afresh) to face a reactive optimizer. The market stabilizes at $\Delta=0.71$, comprising a learner profit gain of 0.72 and an optimizer profit gain of 0.71. 65\% of sessions pass the NE test, and the learner's exploitability falls from 15.9\% to 2.9\%. No strategy pair passes the SPE test: the optimizer is optimal everywhere, but the learner's actions at states it no longer visits stay where exploration left them. Thus, while collusion is an equilibrium of the long run game, it is not subgame perfect. Prices are below the two-learner level (1.71 against 1.79), but still well above $p^N$. A single learning firm is sufficient to induce market collusion. The rational firm's best response to this is to collude.
+\textbf{A learner and an optimizer.} Next, allow a new Q-learner (starting afresh) to meet a reactive optimizer. The market then stabilises at $\Delta=0.71$ -- comprising a learner profit gain of 0.72 and an optimizer profit gain of 0.71. 65\% of experiments pass the NE test and the learner's exploitability falls to 2.9\% from 15.9\%. Again, no policy pair passes the SPE test -- the optimizer is optimal for all states but the learner continues to take actions (at states which it no longer visits) as they were last explored. While collusion is an equilibrium of the repeated game, it is not subgame perfect. Prices are below the two-learner level (1.71 vs 1.79) but still well above $p^N$. A single learning firm is enough to induce market-wide collusion. The rational firm then optimally colludes.
 
-\textbf{Deterrence on demand.} The coercion index rises from 0.11 for a self-trained learner to 0.72 for a learner trained against a reactive optimizer: its converged strategy makes cooperation the rival's best reply even when play restarts from the competitive state. In self-play nothing tests a learner's off-path responses, whereas an optimizing rival exploits the weak ones. This reconciles the `no deterrence' finding of~\cite{demoraes2026} with persistent collusion against a live optimizer.
+\textbf{Deterrence on demand.} The coercion index rises from 0.11 (for a self-trained learner) to 0.72 (for a learner facing a reactive optimizer) -- the latter's converged policy ensures that the rival's best response remains to collude even if play recommences from the competitive initial state. As mentioned, in self-play no tests are made of a learner's off-path actions and an optimising rival takes advantage of any weak actions. This reconciles the `no deterrence' result of~\cite{demoraes2026} with continued collusion against a live optimizer.
 
-\textbf{Testing against unfamiliar rivals.} Because a learner--optimizer run terminates only once a fresh best response alters nothing, the coercion index at $\delta=0.95$ coincides with the learner's own converged profit gain in 999 of 1,000 sessions, whereas a self-trained learner faces an unfamiliar type of opponent. To obtain a like-for-like test, we hold both converged learners fixed and let exact optimizers with \emph{different} discount factors best-respond from the competitive state (Fig.~\ref{fig:checks}a). The deterrent carries over: against an optimizer with discount factor 0.8, the optimizer-trained learner retains a profit gain of 0.60 compared with 0.06 for a self-trained learner; at discount factor 0.6, the corresponding gains are 0.44 and 0.07. By contrast, charging the same mean price unconditionally (without punishment threats) would leave the optimizer-trained learner with just 0.10.
+\textbf{Testing against novel opponents.} As noted earlier, a learner--optimizer experiment ends when a new best response does not alter anything -- and so for 999 of 1000 experiments the coercion index equals the learner's own converged profit gain at $\delta=0.95$. However, a self-trained learner meets a different type of opponent. To perform an equivalent test, we fix both converged learners and let separate exact optimizers (with different $\delta$) best-respond from the competitive initial state (Fig.~\ref{fig:checks}a). Again, the deterrent remains -- an optimizer-trained learner maintains a profit gain of 0.60 (versus 0.06 for a self-trained learner) when facing an optimizer with $\delta=0.8$ and 0.44 (vs 0.07) for $\delta=0.6$. By contrast, if both firms charged the same mean price (without making any threat-based punishments), the optimizer-trained learner would only realise 0.10.
 
-\textbf{What must the optimizer observe?} Our baseline reactive optimizer inspects the learner's greedy policy at all 225 states, including unvisited ones. Table~\ref{tab:observe} replaces full policy access with optimizers that observe only realized prices and best-respond to an inferred policy: the learner's last observed price in each state, its recency-weighted modal price ($\rho=0.8$), or conditional fictitious play---an exact best response to the empirical state-contingent price distribution, either recency-weighted ($\rho=0.9$) or unweighted (Chapter~9 of~\cite{pavel2016}). Supra-competitive pricing weakens yet persists ($\Delta\in[0.43,0.71]$). The deterrent and the equilibrium largely disappear: the coercion index drops from 0.72 to at most 0.27 and the cycle-NE share from 65\% to at most 30\%. In these runs a learner develops a robust deterrent only when its rival can locate its weak states---echoing the classical insight that commitment loses its strategic value when it is imperfectly observed~\cite{bagwell1995}.
+\textbf{What does the optimizer observe?} Our baseline reactive optimizer examines all 225 states of the learner's greedy policy -- including those not visited. Table~\ref{tab:observe} investigates alternative ways in which optimizers may observe information. Specifically, optimizers observe only actual prices and best-respond to an inferred learner policy -- either the learner's last-observed price at each state, or a recency-weighted mode ($\rho=0.8$) of these prices. Alternatively, optimizers best-respond to a `fictitious play' policy -- an exact best response to the empirically-observed state-dependent price distribution, either recency-weighted ($\rho=0.9$) or unweighted (Chapter~9 of~\cite{pavel2016}). Again, supra-competitive pricing occurs ($\Delta\in[0.43,0.71]$) but the deterrent and equilibrium largely disappear -- the coercion index falls to at most 0.27 and the proportion of experiments passing the cycle-NE test falls to at most 30\%. Only when its rival can identify a learner's weak states does a learner establish a strong deterrent -- as recognised classically that commitment loses strategic value if it is not perfectly observed~\cite{bagwell1995}.
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Q-learner against optimizers with different information ($\delta=0.95$, 15 prices, $K=10^4$; 1,000 sessions, 300 for fictitious play; runs continue until $\varepsilon<5\times10^{-5}$). $\eta_R$: optimizer exploitability.}
+\caption{Q-learner vs optimizers with different information ($\delta=0.95$, 15 prices, $K=10^4$; 1000 experiments, 300 for fictitious play). Experiments continue until $\varepsilon<5\times10^{-5}$. $\eta_R$: optimizer exploitability.}
 \label{tab:observe}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -372,14 +313,13 @@ Prices: fict.\ play ($\rho=1$) & 0.30 & 0.57 & 1\% & 16.6 & $-$0.10 \\
 \end{tabular}
 \end{table}
 
-\textbf{The update interval determines the profit split.} With $K=10^3$ the market is most collusive ($\Delta=0.74$): the learner gains 0.79 and the optimizer 0.68, and 87\% of sessions pass the NE test. With $K=10^5$, or when the optimizer updates only once the learner has converged, the joint gain falls to 0.50--0.51, because the optimizer's gain drops to 0.20--0.23 while the learner keeps 0.79--0.80 (84\% NE). Between updates the optimizer's strategy is static and the learner adapts to it, so the learner acts as the follower. This is analogous to the second-mover advantage in price competition with strategic complements~\cite{galor1985}, which is derived for sequential decisions (Table~\ref{tab:K}).
+\textbf{Profit division depends on update frequency.} With $K=10^3$ the market is most collusive ($\Delta=0.74$) -- the learner and optimizer realise profit gains of 0.79 and 0.68 respectively. 87\% of experiments pass the NE test. However, when the optimizer updates only after the learner has converged (or with $K=10^5$) the joint profit falls to 0.50--0.51 as the optimizer's profit drops to 0.20--0.23 (while the learner maintains 0.79--0.80; 84\% NE). Between updates the optimizer's policy is fixed and the learner adapts to it -- so acting as the follower. As discussed, this mirrors the second-mover advantage in price-competitive markets with strategic complements~\cite{galor1985}, which is derived for sequentially-acting firms (Table~\ref{tab:K}).
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Q-learner vs reactive optimizer from scratch: update interval $K$ (1,000 sessions each). NE: share passing
-the NE test; no session passes the SPE test.}
+\caption{Q-learner vs reactive optimizer (from scratch, 1000 experiments each). NE: proportion of experiments passing NE test. No experiments pass the SPE test.}
 \label{tab:K}
 \begin{tabular}{lccccc}
 \toprule
@@ -393,14 +333,12 @@ when learner settles & 0.803 & 0.201 & 0.502 & 84\% & 1.1 \\
 \end{tabular}
 \end{table}
 
-\textbf{Other opponents.} Reopening exploration ($\varepsilon_0=0.1$) from converged self-play yields 0.79--0.81 against a re-optimizing rival (40\% NE at $K=10^4$, 0\% SPE), while against a myopic static-best-response rival the learner converges in 999 of 1,000 sessions to charging 1.70 against 1.58 (gains 0.164 and 0.854), a leader--follower outcome under strategic complements~\cite{galor1985}.
+\textbf{Re-opening self-play.} Re-opening self-play ($\varepsilon_0=0.1$) produces 0.79--0.81 against a re-optimising opponent (40\% NE at $K=10^4$, 0\% SPE) and converges to charging 1.70 against 1.58 (gains 0.164 and 0.854) in 999 of 1000 sessions against a myopic best-responder -- a leader--follower equilibrium under strategic complements~\cite{galor1985}.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.86\textwidth]{S1_robustness.pdf}
-\caption{Robustness across markets (1,000 sessions each; 300 at 100 prices). (a) Joint profit gain with two learners,
-a learner and a reactive optimizer, and two optimizers. (b) Learner exploitability. (c) Coercion index of a learner
-trained against itself and of one trained against an optimizer.}
+\includegraphics[width=0.82\textwidth]{S1_robustness.pdf}
+\caption{Robustness across 1000 sessions (and 300 at 100 prices) for: (a) Profits for two learners, a learner and reactive optimiser and two optimisers; (b) Learner exploitability; (c) Coercion of a self-trained and an optimiser-trained learner.}
 \label{fig:s1}
 \end{figure*}
 
@@ -408,9 +346,7 @@ trained against itself and of one trained against an optimizer.}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{7pt}
-\caption{Robustness (1,000 sessions per market; 300 at 100 prices). QQ: two learners; QO: learner vs reactive
-optimizer ($K=10^4$); OO: two optimizers. Coercion: QQ learner $\to$ QO learner. Two learners pass the NE test in at
-most 0.2\% of sessions in every market and the SPE test in none.}
+\caption{Robustness (1000 sessions per market; 300 at 100 prices). QQ refers to two learners; QO to learner vs reactive optimiser ($K=10^4$); OO to two optimisers. Coercion refers to QQ $\to$ QO. Neither pair of learners ever passes the NE test in more than 0.2\% of sessions and none pass the SPE test.}
 \label{tab:robust}
 \begin{tabular}{lccccccc}
 \toprule
@@ -426,30 +362,28 @@ $\mu=0.5$ & 0.86 & 0.67 & 0.04 & 0.66/0.68 & 66\% / 0 & 6.6/0.9 & 0.02$\to$0.66 
 \end{tabular}
 \end{table*}
 
-\textbf{Robustness.} Figure~\ref{fig:s1} and Table~\ref{tab:robust} repeat the baseline fixed-$\beta$ analysis across 15, 25, 50 and 100 price grids and product differentiation $\mu\in\{0.1,0.5\}$. Three patterns hold throughout: learner--optimizer collusion remains stable (0.67--0.78 across $\mu$; 0.71--0.72 across all grids, with the optimizer earning 0.84--0.91 vs.\ 0.52--0.60 on finer grids); two optimizers converge to a near-competitive SPE fixed point (0.04--0.14 in 98--100\% of sessions); and the coercion index jumps from $[-0.31,0.13]$ in self-play to $[0.44,0.72]$ against an optimizer. Whereas 65\% of learner--optimizer pairs pass the NE test at $m=15$ (66\% at $\mu=0.5$), only 8--27\% do so on finer fixed-$\beta$ grids or at $\mu=0.1$, and none passes the SPE test (starting from a flat $Q$-table yields $\Delta=0.56$, coercion $0.16\to0.55$, 83\% NE and 1.7\% SPE).
+\textbf{Robustness.} As shown in Fig.~\ref{fig:s1} and Table~\ref{tab:robust}, we re-run our basic $\beta$-fixed analysis for 15, 25, 50 and 100 price points and product differentiation $\mu\in\{0.1,0.5\}$. As before, learners and optimisers continue to collude (0.67--0.78 across $\mu$ and 0.71--0.72 across grids, with the optimiser earning 0.84--0.91 versus the learner's 0.52--0.60 on finer price points) and two optimisers reach a near-competitive SPE equilibrium (0.04--0.14) in 98--100\% of sessions. Further, the coercion index rises from $[-0.31,0.13]$ (self-play) to $[0.44,0.72]$ (against an optimiser). While 65\% (and 66\% at $\mu=0.5$) of learner--optimiser pairs pass the NE test at $m=15$, only 8--27\% do so on finer $\beta$-fixed price points and at $\mu=0.1$. Again, none pass the SPE test -- indeed, starting from a flat $Q$-table produces $\Delta=0.56$ and coercion $0.16\to0.55$, with 83\% NE and just 1.7\% SPE.
 
-\textbf{Finer grids and exploration.} Under a fixed decay rate $\beta=4\times10^{-6}$, finer grids receive far less exploration per cell. The expected number of random visits to a cell, the measure $\nu$ of~\cite{calvano2020}, is $(m-1)^2/[m^5(1-e^{-3\beta})]$: it drops from 21.5 at 15 prices to 4.9 at 25, 0.64 at 50, and 0.08 at 100. Scaling $\beta$ (and $K$ proportionally) so that $\nu=21.5$ on every grid removes the apparent decline in two-learner collusion (Fig.~\ref{fig:checks}b): two learners achieve 0.88 at 25 prices and 0.87 at 50 prices, versus 0.81 and 0.71 with $\beta$ fixed. This supports the explanation offered in~\cite{calvano2020}: up to 50 prices, the drop in our fixed-$\beta$ runs reflects under-exploration rather than a breakdown of tacit collusion. The decline that~\cite{demoraes2026} report at a fixed training budget may have the same cause. The equilibrium audit is unchanged: even with equalized exploration, no two-learner session passes the NE test on any of these grids (whereas in learner--optimizer sessions, equal exploration lifts the NE share from 20\% to 39\% at 25 prices and from 10\% to 23\% at 50 prices).
+\textbf{Fine price points and exploration.} With a fixed $\beta=4\times10^{-6}$, far fewer cells are explored on finer price points. Specifically, the expected number of times a given cell is randomly visited, $\nu$~\cite{calvano2020}, equals $(m-1)^2/[m^5(1-e^{-3\beta})]$ -- falling to 4.9 (25 prices), 0.64 (50) and 0.08 (100) from 21.5 (15 prices). Adjusting both $\beta$ and $K$ so that $\nu=21.5$ for all price points eliminates the apparent reduction in two-learner collusion (Fig.~\ref{fig:checks}b). Two learners then achieve 0.88 (25 prices) and 0.87 (50 prices) -- compared with 0.81 and 0.71 with fixed $\beta$. As discussed in~\cite{calvano2020}, up to 50 price points the reduction in our $\beta$-fixed results reflects insufficient exploration and not a breakdown of implicit collusion. Similarly, the reduction reported in~\cite{demoraes2026} for a fixed number of training sessions may also result from insufficient exploration. As previously, however, even with equalised exploration, no two-learner sessions pass the NE test on any of the price points (although for learner--optimiser sessions equalised exploration raises the proportion of NE from 20\% to 39\% (25 prices) and from 10\% to 23\% (50 prices)).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{R2_checks.pdf}
-\caption{(a) Profit gain of frozen learners when an exact optimizer with another discount factor best-responds from the competitive state (dotted line: training $\delta=0.95$; 1,000 sessions). (b) Two Q-learners on finer price grids with $\beta$ fixed vs.\ equal exploration $\nu=21.5$ per cell (95\% CI; 300 sessions per point, 200 at 50 prices).}
+\includegraphics[width=0.95\columnwidth]{R2_checks.pdf}
+\caption{(a) Profits for frozen learners when an optimiser (with alternative discount factor) best-responds from the competitive equilibrium (dotted line: $\delta=0.95$; 1000 sessions). (b) Two Q-learners on finer price points with fixed $\beta$ and equalised exploration ($\nu=21.5$ per cell) -- 95\% confidence intervals; 300 sessions per point (200 at 50 prices).}
 \label{fig:checks}
 \end{figure}
 
 % =====================================================================================================================
-\section{Extortion by a Planning Optimizer}
+\section{Extortionate Planning Optimiser}
 \label{sec:planning}
 
-A reactive optimizer responds to a learner's actions. A planning optimizer predicts the learner's optimal action and then commits to a strategy. Results are shown in Table \ref{tab:extortion} and Fig. \ref{fig:theory}.
+While a reactive optimiser responds to a learner, a planning optimiser predicts a learner's optimal price and then commits to its own strategy. Results are presented in Table~\ref{tab:extortion} and Fig.~\ref{fig:theory}.
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.6pt}
-\caption{Planning optimizer: profit gains and mean price against fresh Q-learners (1,000 per $\delta$ and rule). Rule
-indices run from 0 (1.428) to 14 (1.970). Without threats (best constant price): optimizer 0.16, learner 0.85, price
-1.64 at every $\delta$. Exit rules: ``='' where the best exit rule does no better than the best match-or-punish rule.}
+\caption{Extortionate planning optimiser: profits and mean price against new Q-learners (1000 per $\delta$ and rule). Rule numbers range from 0 (1.428) to 14 (1.970). Without threatening to punish (best constant price), the optimiser and learner obtain 0.16 and 0.85 respectively and the mean price is 1.64 for all $\delta$. `=' indicates that the best exit rule does not out-perform the best match-or-punish rule.}
 \label{tab:extortion}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -469,45 +403,33 @@ Rule $(a,b,k,e)$ & \scriptsize(8,10,0,8) & \scriptsize(11,13,0,11) & = & = & = &
 \end{tabular}
 \end{table}
 
-\textbf{Results.} For all $\delta$, our initial search results (across simple rules and simulated annealing over all strategies) identify a `match-or-punish' rule $R(a,b,k)$---charge price index $a$ if the learner's last price was $b$, and $k$ otherwise---while separate-exit rules improve further at moderate $\delta$ (Table~\ref{tab:extortion}). At all six tabulated values of $\delta$ the punishment price is the lowest grid price ($k=0$), and at the four with $\delta\ge0.65$ the target price is the top grid price ($b=14$). As $\delta$ rises from 0.4 to 0.95, the optimizer's profit gain increases from 0.97 to 1.74 while the learner's falls from 0.68 to $-$0.03 (below static Nash profit). Mean market prices (1.76--1.91) exceed both two-learner prices (e.g.\ 1.85 vs.\ 1.79 at $\delta=0.95$; 1.82 vs.\ 1.54 at $\delta=0.5$) and reactive-optimizer prices (1.85--1.91 vs.\ 1.57--1.71 at $\delta=0.65$, 0.8 and 0.95). In all 6,000 validation sessions, fresh Q-learners converge to an exact best response along their long-run path (though never at all 225 states), as the theory below predicts. Without punishment threats, committing to the best constant price yields only 0.16 for the optimizer and 0.85 for the learner.
+\textbf{Results.} For all $\delta$, our initial analysis (both simple rules and simulated annealing over all strategies) identifies a `match-or-punish' rule $R(a,b,k)$ -- charge price $a$ if the learner last charged $b$ and otherwise charge $k$ -- and further improved rules exist for moderate $\delta$ (Table~\ref{tab:extortion}). For all six tabulated $\delta$ values, the optimiser punishes by charging the lowest price ($k=0$) and targets the highest price ($b=14$) for the four with $\delta\ge0.65$. As $\delta$ increases from 0.4 to 0.95, the optimiser's profit increases from 0.97 to 1.74 and the learner's falls to $-$0.03 (below static Nash profits). Mean prices (1.76--1.91) exceed both two-learner prices (for example, 1.85 vs 1.79 at $\delta=0.95$ and 1.82 vs 1.54 at $\delta=0.5$) and reactive-optimiser prices (1.85--1.91 vs 1.57--1.71 at $\delta=0.65$, 0.8 and 0.95). Across all 6000 test sessions, new Q-learners follow an exact best response on their path (but never at all 225 states) -- as predicted by theory. Without threatening to punish, optimisers and learners obtain just 0.16 and 0.85 respectively by committing to the best constant price.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.73\textwidth]{T1_extortion_theory.pdf}
-\caption{Commitment against a best-responding learner, $\delta\in[0,0.99]$. (a) Optimizer's profit gain: the
-constant-path bound $U(\delta)$ of Proposition~\ref{prop:bound}, the best match--punish--exit and match-or-punish rules
-(Proposition~\ref{prop:mem1}), commitment without threats, the annealing search (crosses) and a two-period cycle at
-$\delta=0.4$ (star). (b) The learner's profit gain, with its minmax value.}
+\includegraphics[width=0.69\textwidth]{T1_extortion_theory.pdf}
+\caption{Commitment against a best-responding learner ($\delta\in[0,0.99]$). (a) Optimiser's profit: the constant-path bound $U(\delta)$ (Proposition~\ref{prop:bound}), best match--punish--exit and match-or-punish rules (Proposition~\ref{prop:mem1}), commitment without threats, simulated annealing (crosses) and a two-period cycle (star) at $\delta=0.4$. (b) Learner's profit and minmax value.}
 \label{fig:theory}
 \end{figure*}
 
-\textbf{Theory.} Let $\pi_F(x,y)$ and $\pi_O(x,y)$ denote the stage-game profits of the follower (learner) and the leader
-(optimizer) when the follower charges $x$ and the leader $y$. Let $D(y)=\max_x\pi_F(x,y)$ and let $v_F=\min_yD(y)$
-be the follower's pure minmax value. For $\delta\in[0,1)$, values are normalized by $(1-\delta)$.
+\textbf{Theory.} Let $\pi_F(x,y)$ and $\pi_O(x,y)$ be the stage-game profits of a learner (follower) and optimiser (leader) when the former charges $x$ and the latter $y$. Let $D(y)=\max_x\pi_F(x,y)$ and $v_F=\min_y D(y)$ be the follower's pure minmax value. All values are scaled by $(1-\delta)$ for $\delta\in[0,1)$.
 
 \begin{proposition}[Extortion bound]\label{prop:bound}
-Given any deterministic strategy for the leader (of any memory length), let the follower best-respond, complying when
-indifferent. If play is constant at $(b,a)$ from the first period, then
+For any deterministic leader strategy (of any memory-length), let the follower best-respond (and comply when indifferent). If play remains constant at $(b,a)$ from the first period then
 \begin{equation}
 \pi_F(b,a)\ \ge\ (1-\delta)\,D(a)+\delta\,v_F .
 \label{eq:ir}
 \end{equation}
-Hence $\pi_O(b,a)\le U(\delta):=\max\{\pi_O(x,y):\pi_F(x,y)\ge(1-\delta)D(y)+\delta v_F\}$ for every constant path.
-The bound is attained by grim extortion: charge $a$ in the first period and as long as the follower has always charged
-$b$, and the minmax price $k^\star=\arg\min_yD(y)$ forever after any deviation.
+Hence $\pi_O(b,a)\le U(\delta):=\max\{\pi_O(x,y):\pi_F(x,y)\ge(1-\delta)D(y)+\delta v_F\}$ for all constant paths. This bound is achieved by a `grim' extortion strategy whereby the optimiser charges $a$ in the first period and continues to do so while the follower always charges $b$; following any deviation, the optimiser forever charges the minmax price $k^\star=\arg\min_y D(y)$.
 \end{proposition}
 \begin{proof}
-As the leader's strategy is deterministic and known to the follower, the latter knows what price the leader sets in each period. Deviating to a
-static best response earns $D(a)$ today. Afterwards, a static best response to the leader's known price earns at least
-$v_F$ in every period. This deviation is worth at least $(1-\delta)D(a)+\delta v_F$, and optimality of compliance
-gives~\eqref{eq:ir}. Under grim extortion a deviation earns at most $\max_{x\ne b}\pi_F(x,a)\le D(a)$ today and exactly
-$v_F$ afterwards, so~\eqref{eq:ir} makes compliance a best response.
+As the leader employs a deterministic strategy known to the follower, the latter knows the leader's price in each period. Deviating to a static best response gives a profit of $D(a)$ in the current period. Subsequent static best responses to the known leader's prices then yield at least $v_F$ in each period. Thus deviating is worth at least $(1-\delta)D(a)+\delta v_F$ and optimal compliance ensures~\eqref{eq:ir}. With grim extortion, deviating gives at most $\max_{x\ne b}\pi_F(x,a)\le D(a)$ in the current period and exactly $v_F$ thereafter. Compliance is therefore optimal.
 \end{proof}
 
-Proposition~\ref{prop:bound} covers constant play paths. Averaging the same permanent-deviation inequality over time yields a universal upper bound on \emph{every} deterministic commitment, including cyclic strategies of arbitrary memory.
+As mentioned, Proposition~\ref{prop:bound} covers constant paths. Averaging the above inequality over time provides a general upper bound on all deterministic (including arbitrarily memory-length cyclic) strategies for commitment.
 
 \begin{proposition}[Any commitment]\label{prop:anypath}
-Fix $\delta\in(0,1)$ and any deterministic leader strategy, of any memory, let the follower play a best response, and let $(x_t,y_t)_{t\ge0}$ be the resulting sequence of follower and leader prices (the same holds at $\delta=0$ when the follower best-responds in every period). Then
+Fix $\delta\in(0,1)$ and any deterministic leader strategy (of any memory-length). Let the follower best-respond and let $(x_t,y_t)_{t\ge0}$ be the resulting sequence of follower and leader prices (the same applies at $\delta=0$ where the follower best-responds in every period). Then
 \begin{equation}
 \limsup_{T\to\infty}\frac{1}{T}\sum_{t<T}\pi_O(x_t,y_t)\ \le\ \bar U(\delta),
 \label{eq:anypath}
@@ -520,17 +442,10 @@ Let $W_t=(1-\delta)\sum_{\tau\ge t}\delta^{\tau-t}\pi_F(x_\tau,y_\tau)$ be the f
 
 This general bound is nearly tight: deterministic cycles of length at most eight enforced by grim extortion attain 96--99.9\% of $\bar U(\delta)$ at the eight values of $\delta$ tested between 0.2 and 0.95. At $\delta=0.4$, a three-period cycle reaches 1.179 (compared with $U(0.4)=1.144$ and $\bar U(0.4)=1.204$); at $\delta=0.95$, no deterministic commitment of any memory can exceed $\bar U(0.95)=1.761$, and the simple one-period-memory rule of Table~\ref{tab:extortion} already achieves 1.745.
 
-Rules which depend only on the learner's previous price cannot impose permanent punishments. The leader's own last price
-can, however, record that punishment is under way. A \emph{match--punish--exit} rule $E(a,b,k,e)$, $k\ne a$, charges
-$a$ after the leader's $a$ was met by the follower's $b$, and $k$ after it was met by any other price; after the
-leader's $k$ it returns to $a$ if the follower charged $e$ and stays at $k$ otherwise; after any other leader price it
-charges $a$. With $e=b$ it prescribes the same prices as $R(a,b,k)$ whenever the leader's last price is $a$ or $k$, so
-the two rules pose the same problem to the follower. Let $c=\pi_F(b,a)$, $r=\pi_F(e,k)$,
-$D_a=\max_{x\ne b}\pi_F(x,a)$ and $D_k=\max_{x\ne e}\pi_F(x,k)$; for $R(a,b,k)$, $e=b$.
+Rules which depend only on the learner's previous price cannot impose permanent punishments. The leader's own last price can, however, record that punishment is under way. A \emph{match--punish--exit} rule $E(a,b,k,e)$, $k\ne a$, charges $a$ after the leader's $a$ was met by the follower's $b$, and $k$ after it was met by any other price; after the leader's $k$ it returns to $a$ if the follower charged $e$ and stays at $k$ otherwise; after any other leader price it charges $a$. With $e=b$ it prescribes the same prices as $R(a,b,k)$ whenever the leader's last price is $a$ or $k$, so the two rules pose the same problem to the follower. Let $c=\pi_F(b,a)$, $r=\pi_F(e,k)$, $D_a=\max_{x\ne b}\pi_F(x,a)$ and $D_k=\max_{x\ne e}\pi_F(x,k)$; for $R(a,b,k)$, $e=b$.
 
 \begin{proposition}[One-period memory]\label{prop:mem1}
-Against $E(a,b,k,e)$, and against $R(a,b,k)$ with $e=b$: (i) compliance indefinitely from the target price is a best response for the follower
-if and only if
+Against $E(a,b,k,e)$, and against $R(a,b,k)$ with $e=b$: (i) compliance indefinitely from the target price is a best response for the follower if and only if
 \begin{equation}
 c\ \ge\ (1-\delta)D_a+\delta\max\{(1-\delta)r+\delta c,\ D_k\};
 \label{eq:ic}
@@ -543,44 +458,31 @@ c\ \ge\ (1-\delta)D_a+\delta\max\{(1-\delta)r+\delta c,\ D_k\};
 Under~\eqref{eq:ret}, condition~\eqref{eq:ic} is equivalent to $(1+\delta)c\ge D_a+\delta r$.
 \end{proposition}
 \begin{proof}
-After the leader's $a$ or $k$, the leader's next price depends only on its own price and on whether the follower
-charged $b$ (after $a$) or $e$ (after $k$). The follower therefore faces a two-state decision process: in state $C$
-the leader charges $a$, in state $P$ it charges $k$. In $C$, charging $b$ keeps $C$ and any other price leads to $P$;
-in $P$, charging $e$ leads to $C$ and any other price keeps $P$. A stationary optimal policy exists. In $P$ the follower either returns at once, worth
-$(1-\delta)r+\delta V_C$, or stays out forever, worth $D_k$. In $C$ it either complies, worth $c$, or deviates to its
-best $x\ne b$ and continues optimally from $P$. Comparing the best deviation from $C$ with $V_C=c$ gives (i). When (i)
-holds, $V_C=c$, which gives (ii) (when~\eqref{eq:ret} holds with equality, returning is optimal but need not be the only
-optimal choice); substituting $V_P=(1-\delta)r+\delta c$ into~\eqref{eq:ic} gives the last statement.
+After the leader's $a$ or $k$, the leader's next price depends only on its own price and on whether the follower charged $b$ (after $a$) or $e$ (after $k$). The follower therefore faces a two-state decision process: in state $C$ the leader charges $a$, in state $P$ it charges $k$. In $C$, charging $b$ keeps $C$ and any other price leads to $P$; in $P$, charging $e$ leads to $C$ and any other price keeps $P$. A stationary optimal policy exists. In $P$ the follower either returns at once, worth $(1-\delta)r+\delta V_C$, or stays out forever, worth $D_k$. In $C$ it either complies, worth $c$, or deviates to its best $x\ne b$ and continues optimally from $P$. Comparing the best deviation from $C$ with $V_C=c$ gives (i). When (i) holds, $V_C=c$, which gives (ii) (when~\eqref{eq:ret} holds with equality, returning is optimal but need not be the only optimal choice); substituting $V_P=(1-\delta)r+\delta c$ into~\eqref{eq:ic} gives the last statement.
 \end{proof}
 
 \begin{corollary}[How far down]
-As $\delta\to1$, condition~\eqref{eq:ir} tends to $\pi_F(b,a)\ge v_F$, so grim extortion allows the follower to be locked into any constant play sequence giving it a profit exceeding its minmax value $v_F$. Under a rule $E(a,b,k,e)$ that the follower returns
-to, its payoff is at least $(D_a+\delta r)/(1+\delta)$, which tends to $(D_a+r)/2$ as $\delta\to1$, and at least $D_k$
-whenever $r\le D_k$: once the follower comes back, a deviation is punished for only one period.
+As $\delta\to1$, condition~\eqref{eq:ir} tends to $\pi_F(b,a)\ge v_F$, so grim extortion allows the follower to be locked into any constant play sequence giving it a profit exceeding its minmax value $v_F$. Under a rule $E(a,b,k,e)$ that the follower returns to, its payoff is at least $(D_a+\delta r)/(1+\delta)$, which tends to $(D_a+r)/2$ as $\delta\to1$, and at least $D_k$ whenever $r\le D_k$: once the follower comes back, a deviation is punished for only one period.
 \end{corollary}
 \begin{proof}
-The first bound is the last statement of Proposition~\ref{prop:mem1}. If $r\le D_k$, condition~\eqref{eq:ret} gives
-$\delta c\ge D_k-(1-\delta)r\ge\delta D_k$.
+The first bound is the last statement of Proposition~\ref{prop:mem1}. If $r\le D_k$, condition~\eqref{eq:ret} gives $\delta c\ge D_k-(1-\delta)r\ge\delta D_k$.
 \end{proof}
 
 \textbf{Verification.} For all $15^3=3{,}375$ rules $R$ and 47,250 rules $E$, across seven values of $\delta$, condition~\eqref{eq:ic} matches the follower's exact best response at the target price in every case, and whenever~\eqref{eq:ic} holds, condition~\eqref{eq:ret} matches the optimal post-deviation response (no ties occur at these $\delta$ values). Maximizing $\pi_O(b,a)$ subject to~\eqref{eq:ic} and~\eqref{eq:ret} reproduces exhaustive search across a 0.01-step grid of $\delta$. Shortfalls of match-or-punish at moderate $\delta$ come from the return constraint~\eqref{eq:ret} when $e=b$; at the four tabulated $\delta\ge0.65$ the target price sits at the upper grid boundary ($b=14$), so the grid limits extortion: at $\delta=0.95$ the learner's gain is $-$0.031, above its minmax value of $-$0.165. Widening the price grid unlocks harsher extortion: with $\xi=0.5$ and $\xi=1$ at $\delta=0.95$, $U(\delta)$ yields leader/follower gains of $2.22/{-}0.61$ and $2.43/{-}0.93$ (minmax $-0.76$ and $-1.31$), while single-price rules $R$ and $E$ attain up to $1.94/{-}0.13$ and $2.01/{-}0.26$.
 
 \textbf{Exit rules and cycles.} Decoupling the punishment-exit price $e$ from the target price $b$ relaxes~\eqref{eq:ret}: the best exit rule beats match-or-punish at 59 of 60 grid values in $\delta\in[0.01,0.60]$ and reaches $U(\delta)$ at 79 of 100 values across $[0,0.99]$ (e.g.\ raising leader gain from 0.97 to 1.14 via $(8,10,0,8)$ at $\delta=0.4$, and from 1.22 to 1.31 at $\delta=0.5$, with 100\% compliance across 1,000 fresh Q-learners per $\delta$). Multi-step one-period-memory punishment ladders using distinct low leader prices reach $U(\delta)$ where exit rules fall short (1.54 at $\delta=0.65$, 1.74 at $\delta=0.90$, and $2.43/{-}0.93$ at $\xi=1,\delta=0.95$). Finally, one-period-memory cyclic commitments can surpass the constant-path bound $U(\delta)$ towards $\bar U(\delta)$: at $\delta=0.4$, alternating between leader prices 9 and 10 while the learner plays 11 (punishing at 0 until exit price 8) earns 1.160 ($>U(0.4)=1.144$, $<\bar U(0.4)=1.204$), with all 1,000 fresh Q-learners converging onto the cycle.
 
-Propositions~\ref{prop:bound} and~\ref{prop:anypath} provide the repeated-game bounds for Stackelberg commitment in strategy space, akin to zero-determinant extortion~\cite{press2012}, while Proposition~\ref{prop:mem1} explains why elementary one-period-memory rules do so well: the best rules of Table~\ref{tab:extortion} earn 94--99\% of $\bar U(\delta)$.
+As mentioned, Propositions~\ref{prop:bound} and~\ref{prop:anypath} establish the repeated game bounds on Stackelberg strategy-space commitment -- analogous to zero-determinant extortions~\cite{press2012} -- and Proposition~\ref{prop:mem1} explains why simple one-period memory rules perform so well: the best rules (Table~\ref{tab:extortion}) achieve between 94\% and 99\% of $\bar U(\delta)$.
 
 % =====================================================================================================================
-\section{Beyond Q-Learning: An Actor-Critic Learner}
+\section{Beyond Q-Learning}
 \label{sec:ac}
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{1.8pt}
-\caption{Actor-critic learner ($\delta=0.95$, 15 prices, 1,000 sessions per row). $\Dl$ against itself and against a
-reactive optimizer; NE: share of learner--optimizer pairs passing the NE test (SPE test: 5 of 300 Q (flat) sessions, 1
-of 1,000 AC 1.0 Q-start sessions, none otherwise). Coercion: self-trained $\to$ optimizer-trained. Rule: optimizer's
-gain under the extortion rule and share of learners that best-respond to it on their path.}
+\caption{Actor-critic learner ($\delta=0.95$, 15 prices, 1000 sessions per row): profits against self and against a reactive optimiser; NE: percentage of learner--optimiser pairs passing the NE test (SPE test: 5 of 300 Q (flat) sessions and 1 of 1000 AC 1.0 Q-start sessions; none for others). Coercion: self-trained learner $\to$ optimiser-trained learner. Rule: optimiser's profit and percentage of learners best-responding to it on their path.}
 \label{tab:ac}
 \begin{tabular}{lcccccc}
 \toprule
@@ -597,25 +499,25 @@ AC 1.0, Q start & 0.43 & 0.39 & 10\% & 0.20$\to$0.51 & 1.39 & 58\% \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:ac} repeats the key experiments with the actor-critic learner of Section~\ref{sec:agents}, starting either from flat preferences (all zero) or from a start that favours the Q-learner's initial price (``Q start'').
+As mentioned, Table~\ref{tab:ac} re-runs the key analyses using an actor-critic learner, starting from either a flat (all-zero) preference function or favouring the initial Q-learner price (`Q start').
 
-In self-play, the actor-critic learns to collude to a much lesser extent than Q-learning (0.31--0.43). It is also less vulnerable to exploitation (8--13\%) --- consistent with the view~\cite{abada2024} that increased algorithmic complexity does not necessarily lead to higher prices. However, it only passes the NE test in at most 3.4\% of self-play sessions, and never passes the SPE test.
+As noted, the actor-critic learns to collude to a much lesser extent than Q-learning (0.31--0.43) and is less susceptible to being exploited (8--13\%) -- consistent with the view~\cite{abada2024} that increased learning algorithm complexity does not necessarily lead to higher prices. However, it only passes the NE test in at most 3.4\% of self-play sessions and never passes the SPE test.
 
-\textbf{Extortion carries over.} As with Q-learning, the slower actor-critic complies fully with the extortion rule in all sessions. The faster actor-critic complies in around 60\% of sessions --- reducing the optimizer's profit gain to 1.39--1.44. Prices remain at 1.80.
+\textbf{Extortion again works.} As with Q-learning, the slower actor-critic complies fully with the extortion strategy in all sessions. The faster actor-critic complies in around 60\% of sessions, reducing the optimiser's profit to 1.39--1.44. Prices remain at 1.80.
 
-\textbf{The deterrent depends on the start.} Against a reactive optimizer, the actor-critic keeps colluding (0.39--0.40) when it starts from the Q-learner's initial price, and it develops a deterrent (coercion rises from 0.22 to 0.44 and from 0.20 to 0.51). From a flat start, however, the optimizer drives it to competitive prices (0.01--0.07) and no deterrent appears. The actor's learning rate has little effect on these joint profit gains, but it does affect equilibrium attainment (NE share 25\% at rate 0.15 against 10\% at rate 1 from the Q start, 46\% against 36\% from a flat start) and compliance with the extortion rule (100\% against 58--63\%). Q-learning, by contrast, keeps its deterrent from both starts. A plausible reason, which we have not tested, is that Q-learning's bootstrapped maximum spreads low values to the states in which it is undercut, whereas the actor-critic's uniform initial preferences make the lowest price its first greedy price, and the optimizer's best response to that price locks the market into competition.
+\textbf{Deterrence depends on the starting point.} Whether or not a deterrent emerges depends on the learner's starting point. Starting from the Q-learner's initial price, the actor-critic continues to collude (0.39--0.40) and develops a deterrent (with coercion rising from 0.22 to 0.44 and from 0.20 to 0.51). However, starting from a flat preference function, the optimiser forces the actor-critic to competitive prices (0.01--0.07) and no deterrent emerges. As mentioned, the actor's learning rate has little effect on the joint profits but does affect both the proportion of sessions in which the NE is achieved (25\% at rate 0.15 vs 10\% at rate 1 from Q start and 46\% vs 36\% from flat start) and the proportion of sessions in which the actor complies with the extortion strategy (100\% vs 58--63\%). Unlike the actor-critic, however, Q-learning maintains its deterrent from both starting points. One plausible reason for this is that Q-learning propagates low values to states where it is outperformed by other algorithms. By contrast, the actor-critic's initial uniform preferences cause its lowest price to be the first greedy price it sets. The optimiser then `traps' the market in a competitive interaction by optimally responding to this price.
 
 % =====================================================================================================================
-\section{Which Algorithm Would a Firm Choose?}
+\section{Which Algorithm?}
 \label{sec:choice}
 
-Up to this point, market pairings were fixed exogenously. In practice, a firm's pricing algorithm is itself a strategic choice~\cite{denboer2022}, and recent studies model adoption as a meta-game across candidate algorithms~\cite{luo2026,bichler2026}. Embedding our exact and committed optimizers into an evolutionary game (following the ESS and replicator-dynamics framework of~\cite{pavel2016}) lets us ask which pricing designs survive selection. Suppose each firm adopts Q-learning ($Q$), the reactive optimizer ($R$) or the planning optimizer ($P$), is matched uniformly at random in a large population, and earns the long-run profit gain of that pairing. Table~\ref{tab:choice} reports the resulting $3\times3$ payoff matrix $A$ at $\delta=0.95$ (where entries involving $R$ vs.\ $P$ and $P$ vs.\ $P$ are exact across all 225 initial states).
+To date, markets have been externally defined. However, firms also choose their pricing algorithms~\cite{denboer2022} and recent work models firms' choices as a meta-game over different algorithms~\cite{luo2026,bichler2026}. Here we embed our specific optimisers within an evolutionary game (using the ESS and replicator dynamics approach of~\cite{pavel2016}) to identify which pricing algorithms survive. If all firms use either Q-learning ($Q$), the reactive ($R$) or planning ($P$) optimiser and are randomly matched in a large market, then each firm earns the long-run profit associated with its market match. As shown in Table~\ref{tab:choice}, the $3\times3$ game matrix $A$ (with $R$--$P$ and $P$--$P$ entries computed exactly across all 225 initial states) is:
 
 \begin{table}[t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\caption{Algorithm-choice game: profit gain of the row algorithm against the column algorithm ($\delta=0.95$; 1,000 sessions with independent seeds from Table~\ref{tab:who}, 200 for Q-learner vs.\ planning optimizer).}
+\caption{Algorithm choice game: profit gained by the row algorithm when facing the column algorithm ($\delta=0.95$). Results from 1,000 independent runs (with seeds independent of Table~\ref{tab:who}; 200 runs for Q-learner vs.\ planning optimiser).}
 \label{tab:choice}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -629,23 +531,23 @@ Planning opt.\ ($P$) & 1.74 & 1.74 & $-$0.17 \\
 \end{table}
 
 \begin{proposition}[Algorithm choice]\label{prop:choice}
-Suppose $A_{QQ}>A_{RQ}$, $A_{QR}>A_{RR}$, $A_{QP}=A_{RP}$, $A_{PQ}>A_{QQ}$ and $A_{QP}>A_{PP}$. Then the symmetric game $A$ possesses a unique symmetric Nash equilibrium. It assigns zero weight to reactive optimizers, places share
+Suppose that $A_{QQ}>A_{RQ}$, $A_{QR}>A_{RR}$, $A_{QP}=A_{RP}$, and both $A_{PQ}>A_{QQ}$ and $A_{QP}>A_{PP}$. Then there exists a unique symmetric Nash equilibrium for game $A$. This puts zero weight on reactive optimisers and allocates
 \begin{equation}
 x_P^*=\frac{A_{PQ}-A_{QQ}}{(A_{PQ}-A_{QQ})+(A_{QP}-A_{PP})}
 \label{eq:ess}
 \end{equation}
-on planning optimizers (and $1-x_P^*$ on Q-learners), constitutes the unique evolutionarily stable strategy (ESS), and attracts every interior trajectory ($x_i(0)>0$ for $i\in\{Q,R,P\}$) of the replicator dynamics $\dot x_i=x_i[(Ax)_i-x^{\mathsf T}Ax]$.
+to planning optimisers (and $1-x_P^*$ to Q-learners). Moreover, this is the only evolutionarily stable strategy (ESS) and attracts all interior initial states ($x_i(0)>0$ for $i\in\{Q,R,P\}$) of the replicator dynamic system $\dot x_i=x_i[(Ax)_i-x^{\mathsf T}Ax]$.
 \end{proposition}
 \begin{proof}
-For any population state $x$, $(Ax)_Q-(Ax)_R=(A_{QQ}-A_{RQ})x_Q+(A_{QR}-A_{RR})x_R>0$ whenever $x_Q+x_R>0$. Hence $R$ is strictly outperformed by $Q$ everywhere except at the pure vertex $x=e_P$, where $(Ax)_Q=A_{QP}>A_{PP}=(Ax)_P$ so $e_P$ is not an equilibrium. Every symmetric equilibrium therefore lies on the $Q$--$P$ edge ($x_R=0$), where $A_{PQ}>A_{QQ}$ and $A_{QP}>A_{PP}$ define a Hawk--Dove game whose unique symmetric NE is~\eqref{eq:ess}, which is an ESS on that edge. Because $(Ax^*)_R<(Ax^*)_Q=(Ax^*)_P$, no alternative best reply to $x^*$ puts positive weight on $R$, making $x^*$ the unique ESS of the full three-strategy game. Under the replicator dynamics from any interior state, $\frac{d}{dt}\ln(x_R/x_Q)\le -c(x_Q+x_R)$ with $c=\min\{A_{QQ}-A_{RQ},A_{QR}-A_{RR}\}>0$. The integral $\int_0^\infty(x_Q+x_R)\,dt$ diverges---otherwise, since $\dot x$ is bounded, $x_Q+x_R\to0$ and $x\to e_P$, near which $\frac{d}{dt}\ln(x_Q/x_P)=(Ax)_Q-(Ax)_P\to A_{QP}-A_{PP}>0$, a contradiction---so $x_R(t)\to0$. Finally, $u=\ln(x_P/x_Q)$ satisfies $\dot u=(A_{PQ}-A_{QQ})x_Q-(A_{QP}-A_{PP})x_P+(A_{PR}-A_{QR})x_R$; as $x_R\to0$, the right-hand side approaches $(A_{PQ}-A_{QQ})/(1+e^u)-(A_{QP}-A_{PP})e^u/(1+e^u)$, a strictly decreasing function of $u$ whose unique root corresponds to~\eqref{eq:ess}, ensuring global interior convergence to $x^*$.
+For any state $x$, $(Ax)_Q-(Ax)_R=(A_{QQ}-A_{RQ})x_Q+(A_{QR}-A_{RR})x_R>0$ provided that $x_Q+x_R>0$. Thus, $R$ is strictly outperformed by $Q$ except at the pure strategy state $x=e_P$ where $(Ax)_Q=A_{QP}>A_{PP}=(Ax)_P$ and so $x=e_P$ is not a Nash equilibrium. All symmetric equilibria therefore occur on the $Q$--$P$ boundary (with $x_R=0$). On this boundary, $A_{PQ}>A_{QQ}$ and $A_{QP}>A_{PP}$ form a Hawk--Dove game with a unique symmetric Nash equilibrium given by~\eqref{eq:ess} which is also an ESS. Since $(Ax^*)_R<(Ax^*)_Q=(Ax^*)_P$, no alternative best response to $x^*$ includes positive weight on $R$ and so $x^*$ is the unique ESS for the three-strategy game. Further, for any interior initial state, $\frac{d}{dt}\ln(x_R/x_Q)\le -c(x_Q+x_R)$ where $c=\min\{A_{QQ}-A_{RQ},A_{QR}-A_{RR}\}>0$. Were $\int_0^\infty(x_Q+x_R)\,dt$ to converge then, as $\dot x$ is bounded, $x_Q+x_R$ would tend to zero and $x$ would approach $e_P$. However, near $x=e_P$, $\frac{d}{dt}\ln(x_Q/x_P)=(Ax)_Q-(Ax)_P$ tends to $A_{QP}-A_{PP}>0$ -- a contradiction. Thus $x_R(t)$ tends to zero. Finally, let $u=\ln(x_P/x_Q)$. Then $\dot u=(A_{PQ}-A_{QQ})x_Q-(A_{QP}-A_{PP})x_P+(A_{PR}-A_{QR})x_R$. As $x_R$ approaches zero, $\dot u$ approaches $(A_{PQ}-A_{QQ})/(1+e^u)-(A_{QP}-A_{PP})e^u/(1+e^u)$, which is strictly decreasing in $u$. Its unique zero-crossing corresponds to~\eqref{eq:ess} and so all interior initial states converge to $x^*$.
 \end{proof}
 
-The payoff matrix in Table~\ref{tab:choice} satisfies all five inequalities at $\delta=0.95$, yielding three economic lessons. First, reactive optimization is driven out: facing a Q-learner, a firm earns 0.84 by also deploying Q-learning versus 0.70 by best-responding reactively. Second, planners and learners play Hawk--Dove: a planner earns 1.74 against a learner, but two planners lock one another into permanent punishment at the lowest grid price ($-$0.17), because neither ever charges the target price that the other waits for. The evolutionarily stable population has 87\% planners and 13\% learners (Fig.~\ref{fig:choice}a; 95\% bootstrap interval for the planner share 86.7--86.8\%). Third, aggressive commitment largely competes collusion away when firms are patient: at the ESS, mean industry profit gain falls to 0.08 (versus 0.84 under universal Q-learning) and consumer surplus rebounds to 0.670 (versus 0.439 under Q-learning and 0.715 at static Nash). This pro-competitive effect depends on patience (Fig.~\ref{fig:choice}b): for $\delta\le0.65$ the stable population earns higher profit gains than universal Q-learning, whereas for $\delta\ge0.8$ mutual punishment among planners dominates and lowers industry profits. The ESS is unique at all five values of $\delta$ tested, with 58--87\% planners and at most 0.45\% reactive optimizers. These conclusions hold for the candidate set $\{Q,R,P\}$ and long-run payoffs. Adding forgiving price matching at the joint-profit price, the rule $E(13,13,0,0)$, shows what depends on that set: it would earn $-$0.40 in this population and so cannot enter, but a population that already uses it is also evolutionarily stable, with a profit gain of 1.00.
+As noted, Table~\ref{tab:choice} satisfies all five conditions. First, firms are driven away from using reactive optimisers -- they make a higher profit (0.84) by also using Q-learning than by optimally reacting (0.70) to a Q-learner. Second, planners and learners engage in a Hawk--Dove game -- planners make 1.74 against learners -- but two planners trap each other at the lowest grid price ($-$0.17) as neither ever sets the price that the other expects. The evolutionarily stable market composition comprises 87\% planners and 13\% learners (Fig.~\ref{fig:choice}a; 95\% bootstrap interval for proportion of planners is 86.7--86.8\%). Third, firms largely drive collusive behaviour out of markets when they are patient. At the ESS, average industry profit falls to just 0.08 (from 0.84 if all firms use Q-learning) and consumer surplus rises to 0.670 (from 0.439 under Q-learning and 0.715 at static Nash). As mentioned, this pro-competitive result hinges on firms' patience (Fig.~\ref{fig:choice}b) -- for $\delta\le0.65$, firms achieve higher profit gains than with universal Q-learning. However, for $\delta\ge0.8$, mutual punishment between planners causes industry profits to fall. Again, there is a unique ESS for all five values of $\delta$ and no more than 0.45\% of firms use reactive optimisers -- 58--87\% use planners. These conclusions apply to the $\{Q,R,P\}$ algorithms and long-run profits. Including a rule for firms to match each other's prices at the joint-profit price ($E(13,13,0,0)$) reveals that this rule would achieve $-$0.40 in the above market and so could not enter. However, a market already using this rule is also evolutionarily stable and achieves a profit gain of 1.00.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{R1_algorithm_choice.pdf}
-\caption{Endogenous algorithm choice. (a) Replicator dynamics on the $\{Q,R,P\}$ simplex at $\delta=0.95$; the orange dot marks the unique ESS (87\% planners, 13\% learners). (b) Mean industry profit gain when all firms use Q-learning vs.\ at the ESS across $\delta$.}
+\includegraphics[width=0.95\columnwidth]{R1_algorithm_choice.pdf}
+\caption{Endogenous algorithm choice. (a) Replicator dynamics on the $\{Q,R,P\}$ simplex ($\delta=0.95$). The orange dot indicates the unique ESS (87\% planners and 13\% learners). (b) Average industry profit gain for all firms using Q-learning and at the ESS, as a function of $\delta$.}
 \label{fig:choice}
 \end{figure}
 
@@ -653,110 +555,91 @@ The payoff matrix in Table~\ref{tab:choice} satisfies all five inequalities at $
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{Three regimes.} Who meets whom determines the outcome. Two learners collude in a self-confirming equilibrium that is almost never a Nash equilibrium. A learner and a reactive optimizer collude, often in a Nash equilibrium of the long-run game, since the learner develops a deterrent once a rival can exploit its weak states. A planning optimizer extorts the learner: prices stay high and the optimizer captures most of the surplus. At $\delta=0.95$ every market with a Q-learner stays collusive, and only two optimizers come close to the competitive benchmark. This depends on patience and on the type of learner: with $\delta\le0.45$, a Q-learner facing a reactive optimizer also ends up close to the stage-game NE (at $\delta=0$, at a grid stage NE in all 300 sessions), and an actor-critic that starts with no price preference is driven to competition (Section~\ref{sec:ac}). The choice of learning algorithm influences equilibrium selection and the long-run outcomes observed in our experiments. Best-response dynamics in strategy space (Chapter~9) select a near-competitive SPE, mirroring the convergence of best-response iteration in the stage game (Section~\ref{sec:model}-A), although the stage-game contraction does not by itself guarantee convergence in strategy space. Q-learning against an optimizer instead often selects a collusive Nash equilibrium of the long-run game, one of the many that the folk theorem allows. And as in the leader--follower games of Chapter~5, commitment backed by threats lets the leader take most of the surplus.
+\textbf{Three scenarios.} Two learners collude in a self-confirming equilibrium -- which is almost never a Nash equilibrium. A learner and reactive optimiser also collude (often in a Nash equilibrium of the long-run game) as the learner comes to possess a deterrent against a rival who can take advantage of its less favourable states. A planning optimiser further forces up prices and captures most of the market surplus -- again, however, only when planners meet do they drive prices down (Section~\ref{sec:choice}). For $\delta=0.95$, all markets with Q-learners remain collusive and only two optimisers come close to achieving competitive results. As mentioned, for $\delta\le0.45$ a Q-learner facing a reactive optimiser also ends up close to the stage-game Nash equilibrium (at $\delta=0$, at a grid-stage Nash equilibrium in all 300 sessions). Moreover, an actor-critic initialised without price preferences is driven to compete (Section~\ref{sec:ac}). As outlined, firms' algorithm choices affect which equilibria are selected and the resulting long-run market results. Best-response dynamics in strategy space (Chapter~9) select a near-competitive subgame perfect equilibrium -- analogous to best-response iterations in the stage game (Section~\ref{sec:model}-A) -- though the latter does not ensure convergence in strategy space. Instead, firms using Q-learning often select a collusive long-run Nash equilibrium (among many permitted by the folk theorem). As in Chapter~5's leader--follower games, a firm can capture most of the market surplus by committing and threatening to punish.
 
-\textbf{Implications.} Sophisticated competitors do not by themselves discipline collusive algorithms. Exploiting a static learner mainly moves profit between firms, and once the learner adapts, repeated exploitation leaves consumers worse off than before. A reactive optimizer ends up colluding with the learner, and a planner that meets a learner pushes prices higher still. Only when planners meet one another does commitment lower prices (Section~\ref{sec:choice}). For regulatory purposes, the gap between the on-path and exact tests suggests computing exact best-response gaps rather than only checking whether a single undercut pays. The coercion index is a unilateral test: it asks whether one firm's algorithm makes colluding its rival's best reply (complementing data-driven single-firm audits~\cite{hartline2024}). Since each firm controls only its own algorithm, this may be more practical than a test of the pair.
+\textbf{Implications.} Competing firms do not by themselves discipline collusive algorithms. While firms may shift profits between themselves by exploiting a static learner, once the learner adapts they allow rivals to further erode consumer welfare relative to prior levels. Firms using reactive and planning optimisers collude with learners -- and prices rise further when a planner faces a learner. Only when planners face each other does commitment cause prices to fall. For regulators, the difference between passing the on-path and exact tests indicates that they may benefit from analysing exact best-response differences (beyond merely checking whether a single price undercutting action is optimal for a firm). As mentioned, the coercion index provides a one-sided test -- determining whether a firm's algorithm makes its rival's optimal response to collude (complementing single-firm empirical best-response analyses~\cite{hartline2024}). Since firms control only their own algorithms, this may be more feasible than analysing pairs of firms.
 
-\textbf{Equilibrium of what?} Almost no learned strategies pass the SPE test (only 5/300 Q-learning (flat) learner/optimizer sessions and 1/4000 actor-critic learner/optimizer sessions; none in any other experiments where the SPE test was recorded). Many learner/optimizer strategy pairs do pass the NE test. Learners stop exploring, so their actions at states they never revisit stay wherever exploration left them, and nothing ensures that these actions are optimal. Subgame perfection is rare because it requires optimal play at exactly those states. Self-confirming equilibrium describes where two learners stop; Nash equilibrium on the cycle asks whether that play would survive a rival who optimizes; subgame perfection matters after shocks that move play to states the learners do not normally visit. The coercion index, which starts from the competitive state, measures part of this post-shock behaviour.
+\textbf{Equilibrium of what?} Very few learnt strategies pass the subgame perfect test (only 5/300 Q-learning (flat) learner/optimiser and 1/4000 actor-critic learner/optimiser sessions; none in other experiments where the subgame perfect test was conducted). However, many learner/optimiser strategy combinations do pass the Nash test. Learners cease exploring and so maintain actions taken at states which they never re-visit -- without any guarantee that these actions are optimal. As mentioned, subgame perfect equilibria are rare as they require optimal play precisely at such states. Self-confirming equilibria arise when two learners stop exploring. A further question -- whether such play would survive facing an optimising rival -- defines a Nash equilibrium on the cycle. After shocks which shift play to non-typically-visited states, subgame perfectness becomes relevant. The coercion index, starting from the competitive state, assesses part of this post-shock behaviour.
 
-\textbf{Limitations.} Results pertain to a symmetric logit duopoly with one-period memory and tabular learners. While Table~\ref{tab:observe} restricts optimizers to price histories, they still know demand. Proposition~\ref{prop:anypath} bounds all deterministic commitments, though an analytical characterization of optimal one-period-memory cyclic commitments remains open. Finally, our adoption game focuses on $\{Q,R,P\}$ under long-run payoffs, actor-critic was tested at two rates and two starts, and active `opponent shapers' sit between our reactive and committed optimizers.
+\textbf{Limitations.} Our analysis relates to a symmetric duopoly with one-period memory and tabular learners. While optimisers were restricted to using price information in Table~\ref{tab:observe}, they did have information on demand. Proposition~\ref{prop:anypath} provides bounds on all deterministic commitments but a full characterisation of optimal one-period-memory cyclic commitments remains open. As mentioned, our algorithm-choice game centres on $\{Q,R,P\}$ and long-run profits. Actor-critic was analysed for two rates and initialisations and `active opponent-shaping' firms lie between our reactive and committed optimisers.
 
-\textbf{Future directions.} (i) Multi-period memory for both players, enabling exact minmax punishments and richer learner states; (ii) oligopolies ($n>2$) and asymmetric costs; (iii) deep RL and LLM pricing agents~\cite{bichler2026} with learned best-response auditing and broader adoption meta-games; (iv) stochastic approximation (Appendix~9.6.1 of~\cite{pavel2016}; cf.~\cite{banchio2023}) for coupled learner--best-response dynamics; and (v) optimal one-period-memory cyclic commitments approaching $\bar U(\delta)$.
+\textbf{Looking ahead.} (i) Allowing both players to use multiple periods' information to implement exact minmax punishments and extend learners' state spaces; (ii) considering oligopolies ($n>2$) and asymmetric costs; (iii) analysing deep Reinforcement Learning and large language model (LLM) pricing agents~\cite{bichler2026} along with broader algorithm-choice meta-games and firms' learnt best-response audits; (iv) using stochastic approximation (see Appendix~9.6.1 of~\cite{pavel2016}; also~\cite{banchio2023}) to analyse coupled learner and best-response dynamics; and (v) deriving optimal one-period-memory cyclic commitments approaching $\bar U(\delta)$.
 
 % =====================================================================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 
-Replicating Calvano et al.\ within an exact repeated-game MDP framework shows that learned collusion is virtually never a Nash equilibrium, even with equalized exploration on finer grids, and never subgame perfect. It is instead a self-confirming equilibrium: learners value the path of play accurately and are too pessimistic about leaving it. Yet it is resilient. Against a reactive optimizer, collusion persists and the learner acquires a deterrent that generalizes to unfamiliar exact optimizers when its policy is observable. A committed planner coerces the learner with match-or-punish and separate-exit rules, for which we derive exact compliance and return conditions; no deterministic commitment can earn it more than $\bar U(\delta)$. At $\delta=0.95$, exogenous pairings approach competition only when two optimizers meet (or with a flat-start actor-critic), whereas evolutionary selection over $\{Q,R,P\}$ eliminates reactive optimization and settles at a planner--learner Hawk--Dove ESS where mutual punishment largely competes extortion away. Market outcomes thus depend less on individual algorithmic sophistication than on observability, commitment and the competing ecosystem of algorithms.
+Reproducing the work of Calvano et al.\ within an exact repeated game Markov decision process demonstrates that learnt collusive strategies are almost never Nash equilibria -- and never subgame perfect. Rather, they constitute self-confirming equilibria where learners correctly assess the sequence of play but pessimistically believe they cannot profitably deviate from it. Nevertheless, such equilibria are robust. Firms collude with reactive optimisers and learners acquire a deterrent which generalises to new, exact optimisers (when their policies are observable). A committed planner enforces prices using `match or punish' and `separate exit' rules -- for which we derive precise conditions for both conforming to and returning to compliance. No deterministic commitment can yield greater profits for a planner than $\bar U(\delta)$. Only when two optimisers (or a flat-start actor-critic) meet do exogenously-defined markets approach competitive play -- and evolutionary selection from the $\{Q,R,P\}$ set eliminates reactive optimisers, settling at a planner--learner Hawk--Dove ESS where mutual punishment largely drives out extortive behaviour. Overall, market outcomes depend less on firms' algorithmic capabilities and more on whether algorithms are observable, and on the range of available algorithms with which firms interact to determine their strategies.
 
 % =====================================================================================================================
 \begin{thebibliography}{99}
 \scriptsize
 
 \bibitem{calvano2020}
-E.~Calvano, G.~Calzolari, V.~Denicol\`o, and S.~Pastorello, ``Artificial intelligence, algorithmic pricing, and
-collusion,'' \emph{American Economic Review}, vol.~110, no.~10, pp.~3267--3297, 2020.
+E.~Calvano, G.~Calzolari, V.~Denicol\`o and S.~Pastorello, `Artificial intelligence, algorithmic pricing and collusion', \emph{American Economic Review}, 110(10): 3267--3297, 2020.
 
 \bibitem{demoraes2026}
-K.~L.~de~Moraes and R.~De~Losso, ``Algorithmic collusion without deterrence: Auditing the punishment mechanism in
-Q-learning pricing agents,'' in \emph{Proc.\ 7th ACM Int.\ Conf.\ AI in Finance (ICAIF '26)}, Milan, Italy, 2026;
-arXiv:2610.21867.
+K.L.~de~Moraes and R.~De~Losso, `Algorithmic collusion without deterrence: Auditing the punishment mechanism in Q-learning pricing agents', in \emph{Proc.\ 7th ACM Int.\ Conf.\ AI in Finance (ICAIF'26)}, Milan, Italy, 2026; arXiv:2610.21867.
 
 \bibitem{brown2023}
-Z.~Y.~Brown and A.~MacKay, ``Competition in pricing algorithms,'' \emph{American Economic Journal: Microeconomics},
-vol.~15, no.~2, pp.~109--156, 2023.
+Z.Y.~Brown and A.~MacKay, `Competition in pricing algorithms', \emph{American Economic Journal: Microeconomics}, 15(2): 109--156, 2023.
 
 \bibitem{brown2025}
-Z.~Y.~Brown and A.~MacKay, ``Algorithmic coercion with faster pricing,'' NBER Working Paper 34070, Jul.~2025
-(revised Aug.~2026).
+Z.Y.~Brown and A.~MacKay, `Algorithmic coercion with faster pricing', NBER Working Paper 34070, Jul.\ 2025 (rev.\ Aug.\ 2026).
 
 \bibitem{abada2024}
-I.~Abada, X.~Lambin, and N.~Tchakarov, ``Collusion by mistake: Does algorithmic sophistication drive
-supra-competitive profits?'' \emph{European Journal of Operational Research}, vol.~318, no.~3, pp.~927--953, 2024.
+I.~Abada, X.~Lambin and N.~Tchakarov, `Collusion by mistake: Does algorithmic sophistication drive supra-competitive profits?', \emph{European Journal of Operational Research}, 318(3): 927--953, 2024.
 
 \bibitem{klein2021}
-T.~Klein, ``Autonomous algorithmic collusion: Q-learning under sequential pricing,'' \emph{RAND Journal of
-Economics}, vol.~52, no.~3, pp.~538--558, 2021.
+T.~Klein, `Autonomous algorithmic collusion: Q-learning under sequential pricing', \emph{RAND Journal of Economics}, 52(3): 538--558, 2021.
 
 \bibitem{asker2022}
-J.~Asker, C.~Fershtman, and A.~Pakes, ``The impact of artificial intelligence design on pricing,'' \emph{Journal of
-Economics \& Management Strategy}, vol.~33, no.~2, pp.~276--304, 2024 (preliminary version in \emph{AEA Papers and
-Proceedings}, vol.~112, pp.~452--456, 2022).
+J.~Asker, C.~Fershtman and A.~Pakes, `The impact of artificial intelligence design on pricing', \emph{Journal of Economics \& Management Strategy}, 33(2): 276--304, 2024 (preliminary version in \emph{AEA Papers and Proceedings}, 112: 452--456, 2022).
 
 \bibitem{banchio2023}
-M.~Banchio and G.~Mantegazza, ``Adaptive algorithms and collusion via coupling,'' in \emph{Proc.\ 24th ACM Conf.\
-Economics and Computation (EC '23)}, 2023, p.~208.
+M.~Banchio and G.~Mantegazza, `Adaptive algorithms and collusion via coupling', in \emph{Proc.\ 24th ACM Conf.\ Economics and Computation (EC'23)}, 2023, p.~208.
 
 \bibitem{eschenbaum2022}
-N.~Eschenbaum, F.~Mellgren, and P.~Zahn, ``Robust algorithmic collusion,'' arXiv:2201.00345, 2022.
+N.~Eschenbaum, F.~Mellgren and P.~Zahn, `Robust algorithmic collusion', arXiv:2201.00345, 2022.
 
 \bibitem{hartline2024}
-J.~D.~Hartline, S.~Long, and C.~Zhang, ``Regulation of algorithmic collusion,'' in \emph{Proc.\ 3rd ACM Symp.\ Computer
-Science and Law (CSLAW '24)}, 2024, pp.~98--108.
+J.D.~Hartline, S.~Long and C.~Zhang, `Regulation of algorithmic collusion', in \emph{Proc.\ 3rd ACM Symp.\ Computer Science and Law (CSLAW'24)}, 2024, pp.~98--108.
 
 \bibitem{arunachaleswaran2025}
-E.~R.~Arunachaleswaran, N.~Collina, S.~Kannan, A.~Roth, and J.~Ziani, ``Algorithmic collusion without threats,'' in
-\emph{Proc.\ 16th Innovations in Theoretical Computer Science Conf.\ (ITCS)}, LIPIcs vol.~325, 2025, pp.~10:1--10:21.
+E.R.~Arunachaleswaran, N.~Collina, S.~Kannan, A.~Roth and J.~Ziani, `Algorithmic collusion without threats', in \emph{Proc.\ 16th Innovations in Theoretical Computer Science Conf.\ (ITCS)}, LIPIcs 325, 2025, pp.~10:1--10:21.
 
 \bibitem{deng2019}
-Y.~Deng, J.~Schneider, and B.~Sivan, ``Strategizing against no-regret learners,'' in \emph{Advances in Neural
-Information Processing Systems}, 2019.
+Y.~Deng, J.~Schneider and B.~Sivan, `Strategizing against no-regret learners', in \emph{Advances in Neural Information Processing Systems}, 2019.
 
 \bibitem{press2012}
-W.~H.~Press and F.~J.~Dyson, ``Iterated prisoner's dilemma contains strategies that dominate any evolutionary
-opponent,'' \emph{Proc.\ National Academy of Sciences}, vol.~109, no.~26, pp.~10409--10413, 2012.
+W.H.~Press and F.J.~Dyson, `Iterated prisoner's dilemma contains strategies that dominate any evolutionary opponent', \emph{Proc.\ National Academy of Sciences}, 109(26): 10409--10413, 2012.
 
 \bibitem{galor1985}
-E.~Gal-Or, ``First mover and second mover advantages,'' \emph{International Economic Review}, vol.~26, no.~3,
-pp.~649--653, 1985.
+E.~Gal-Or, `First mover and second mover advantages', \emph{International Economic Review}, 26(3): 649--653, 1985.
 
 \bibitem{pavel2016}
 L.~Pavel, \emph{Game Theory and Evolutionary Games: Lecture Notes for ECE1657}, University of Toronto, 2016.
 
 \bibitem{basar1999}
-T.~Ba\c{s}ar and G.~J.~Olsder, \emph{Dynamic Noncooperative Game Theory}, 2nd~ed.\ Philadelphia, PA: SIAM, 1999.
+T.~Ba\c{s}ar and G.J.~Olsder, \emph{Dynamic Noncooperative Game Theory}, 2nd~ed., Philadelphia, PA: SIAM, 1999.
 
 \bibitem{sutton2018}
-R.~S.~Sutton and A.~G.~Barto, \emph{Reinforcement Learning: An Introduction}, 2nd~ed.\ Cambridge, MA: MIT Press,
-2018.
+R.S.~Sutton and A.G.~Barto, \emph{Reinforcement Learning: An Introduction}, 2nd~ed., Cambridge, MA: MIT Press, 2018.
 
 \bibitem{fudenberg1993}
-D.~Fudenberg and D.~K.~Levine, ``Self-confirming equilibrium,'' \emph{Econometrica}, vol.~61, no.~3, pp.~523--545, 1993.
+D.~Fudenberg and D.K.~Levine, `Self-confirming equilibrium', \emph{Econometrica}, 61(3): 523--545, 1993.
 
 \bibitem{bagwell1995}
-K.~Bagwell, ``Commitment and observability in games,'' \emph{Games and Economic Behavior}, vol.~8, no.~2, pp.~271--280, 1995.
+K.~Bagwell, `Commitment and observability in games', \emph{Games and Economic Behavior}, 8(2): 271--280, 1995.
 
 \bibitem{denboer2022}
-A.~V.~den~Boer, J.~M.~Meylahn, and M.~P.~Schinkel, ``Artificial collusion: Examining supracompetitive pricing by Q-learning
-algorithms,'' Amsterdam Law School Research Paper No.~2022-25, 2022 (revised 2026).
+A.V.~den~Boer, J.M.~Meylahn and M.P.~Schinkel, `Artificial collusion: Examining supracompetitive pricing by Q-learning algorithms', Amsterdam Law School Research Paper No.~2022-25, 2022 (rev.\ 2026).
 
 \bibitem{luo2026}
-Y.~Luo, D.~Schoepflin, and X.~Wang, ``Algorithmic collusion at test time: A meta-game design and evaluation,'' in \emph{Proc.\
-25th Int.\ Conf.\ Autonomous Agents and Multiagent Systems (AAMAS)}, Paphos, Cyprus, 2026.
+Y.~Luo, D.~Schoepflin and X.~Wang, `Algorithmic collusion at test time: A meta-game design and evaluation', in \emph{Proc.\ 25th Int.\ Conf.\ Autonomous Agents and Multiagent Systems (AAMAS)}, Paphos, Cyprus, 2026.
 
 \bibitem{bichler2026}
-M.~Bichler, P.~Hierhager, K.~K\"ock, and F.~Pieroth, ``Would firms adopt LLM pricing agents? Algorithm-choice equilibria,
-punishment tests and finite-horizon play,'' arXiv:2612.15329, 2026.
+M.~Bichler, P.~Hierhager, K.~K\"ock and F.~Pieroth, `Would firms adopt LLM pricing agents? Algorithm-choice equilibria, punishment tests and finite-horizon play', arXiv:2612.15329, 2026.
 
 \end{thebibliography}
 
