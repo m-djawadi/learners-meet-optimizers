@@ -118,4 +118,4 @@ Use `--workers N` to set the number of processes. Long runs show a progress bar,
 
 ## Course project
 
-Course project (Type 1) for ECE1657 *Game Theory and Evolutionary Games* at the University of Toronto (Mahdi Javadi, Department of Mechanical and Industrial Engineering). The baseline market model and Q-learning protocol follow Calvano, Calzolari, Denicolò and Pastorello (2020). Code is released under the [MIT License](LICENSE).
+Course project (Type 1) for ECE1657 *Game Theory and Evolutionary Games* at the University of Toronto (Mahdi Javadi, Department of Mechanical and Industrial Engineering, `mahdi.javadi@mail.utoronto.ca`). The baseline market model and Q-learning protocol follow Calvano, Calzolari, Denicolò and Pastorello (2020). Code is released under the [MIT License](LICENSE).
