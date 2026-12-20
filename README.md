@@ -116,16 +116,6 @@ Use `--workers N` to set the number of processes. Long runs show a progress bar,
 
 [`paper/main.pdf`](paper/main.pdf) is built from [`paper/main.tex`](paper/main.tex) (IEEE two-column). To compile it, upload the `paper/` folder to Overleaf, or run `pdflatex main.tex` twice with a TeX distribution that includes `IEEEtran`.
 
-## Citation
+## Course project
 
-If you use this code, please cite it as in [`CITATION.cff`](CITATION.cff):
-
-> M. Javadi, *Learners Meet Optimizers: Equilibrium, Deterrence and Extortion in Algorithmic Pricing*, 2026. https://github.com/m-djawadi/learners-meet-optimizers
-
-## License
-
-The code is released under the MIT License (see [`LICENSE`](LICENSE)). The paper, figures and results are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-## Acknowledgements
-
-This work began as a course project for ECE1657 *Game Theory and Evolutionary Games* at the University of Toronto. The market model and learning protocol follow Calvano, Calzolari, Denicolò and Pastorello (2020).
+Course project (Type 1) for ECE1657 *Game Theory and Evolutionary Games* at the University of Toronto (Mahdi Javadi, Department of Mechanical and Industrial Engineering). The baseline market model and Q-learning protocol follow Calvano, Calzolari, Denicolò and Pastorello (2020). Code is released under the [MIT License](LICENSE).
