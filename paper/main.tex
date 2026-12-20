@@ -12,9 +12,9 @@
 \newcommand{\Dl}{\Delta}
 \renewcommand{\arraystretch}{1.0}
 \renewcommand{\ttdefault}{cmtt}
-\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
-\setlength{\floatsep}{5pt plus 1pt minus 1pt}
-\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{5pt plus 2pt minus 2pt}
 \setlength{\abovecaptionskip}{3pt}
 \setlength{\belowcaptionskip}{1pt}
 \AtBeginDocument{%
@@ -29,7 +29,7 @@
 \author{\IEEEauthorblockN{Mahdi Javadi}
 \IEEEauthorblockA{Department of Mechanical and Industrial Engineering, University of Toronto\\
 ECE1657 Game Theory and Evolutionary Games, course project (Type 1)\\
-\href{mailto:mahdi.javadi@mail.utoronto.ca}{\texttt{mahdi.javadi@mail.utoronto.ca}} \enspace$\cdot$\enspace \url{https://github.com/m-djawadi/learners-meet-optimizers}}}
+\href{mailto:mahdi.javadi@mail.utoronto.ca}{\texttt{mahdi.javadi@mail.utoronto.ca}}}}
 
 \maketitle
 
@@ -41,7 +41,7 @@ Two independent Q-learning firms can set prices and learn to charge more than wo
 \section{Introduction}
 \label{sec:intro}
 
-Pricing decisions are often made using algorithms. Calvano et al.~\cite{calvano2020} showed that two independent Q-learners can repeatedly set prices in a differentiated industry (without communicating) and learn to charge above competitive prices. Further, they learn to initiate a brief price war in response to a price cut by their competitor. These findings have informed discussions concerning `algorithmic collusion'. Here we consider two further questions.
+Pricing decisions are often made using algorithms. Calvano et al.~\cite{calvano2020} showed that two independent Q-learners can repeatedly set prices in a differentiated industry (without communicating) and learn to charge above competitive prices. Further, they learn to initiate a brief price war in response to a price cut by their competitor. These findings have informed discussions concerning `algorithmic collusion'. Here we consider two further questions.\footnote{Code and experimental results are available at \url{https://github.com/m-djawadi/learners-meet-optimizers}.}
 
 Does the learned collusive behaviour form a game theoretic equilibrium? While it is commonly claimed that firms cannot benefit from deviating from a given strategy for just one period, a strategy may not be a good response to another firm's strategy -- in which case rational firms would avoid using it. Recent work shows that Q-learners do not capture all available profits -- an exact best response to a learned rival strategy achieves 17.5\% higher profits than a Q-learner. Only one of 1024 learned strategy pairs has both firms at best response~\cite{demoraes2026}. More sophisticated algorithms can also take advantage of seemingly collusive learned strategies~\cite{abada2024}. What then happens when a learning firm faces an optimizing firm? Although it is often thought that simple learning algorithms are vulnerable to exploitation by more sophisticated firms, a firm can force even a learning firm to collude and charge above-competitive prices if it can react faster than its rival~\cite{brown2025}. To date, however, it has not been analyzed how well a Q-learner fares against both types of optimizing firm -- one that continually re-optimizes and one that commits to an optimizing strategy.
 
@@ -195,7 +195,7 @@ As noted above (Table~\ref{tab:replication}), our results match~\cite{calvano202
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.82\columnwidth]{D2_impulse_response.pdf}
+\includegraphics[width=0.78\columnwidth]{D2_impulse_response.pdf}
 \caption{Average prices following firm~1's one-period undercut to its static best response ($\tau=0$) for all states of the limit cycle across 1000 sessions (95\% CI).}
 \label{fig:irf}
 \end{figure}
@@ -337,7 +337,7 @@ when learner settles & 0.803 & 0.201 & 0.502 & 84\% & 1.1 \\
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.82\textwidth]{S1_robustness.pdf}
+\includegraphics[width=0.78\textwidth]{S1_robustness.pdf}
 \caption{Robustness across 1000 sessions (and 300 at 100 prices) for: (a) Profit gains for two learners, a learner and reactive optimizer and two optimizers; (b) Learner exploitability; (c) Coercion of a self-trained and an optimizer-trained learner.}
 \label{fig:s1}
 \end{figure*}
@@ -368,7 +368,7 @@ $\mu=0.5$ & 0.86 & 0.67 & 0.04 & 0.66/0.68 & 66\% / 0 & 6.6/0.9 & 0.02$\to$0.66 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.95\columnwidth]{R2_checks.pdf}
+\includegraphics[width=0.88\columnwidth]{R2_checks.pdf}
 \caption{(a) Profit gains of frozen learners when an optimizer (with alternative discount factor) best-responds from the competitive equilibrium (dotted line: $\delta=0.95$; 1000 sessions). (b) Two Q-learners on finer price points with fixed $\beta$ and equalized exploration ($\nu=21.5$ per cell) -- 95\% confidence intervals; 300 sessions per point (200 at 50 prices).}
 \label{fig:checks}
 \end{figure}
@@ -407,7 +407,7 @@ Rule $(a,b,k,e)$ & \scriptsize(8,10,0,8) & \scriptsize(11,13,0,11) & = & = & = &
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.69\textwidth]{T1_extortion_theory.pdf}
+\includegraphics[width=0.65\textwidth]{T1_extortion_theory.pdf}
 \caption{Commitment against a best-responding learner ($\delta\in[0,0.99]$). (a) Optimizer's profit gain: the constant-path bound $U(\delta)$ (Proposition~\ref{prop:bound}), best match--punish--exit and match-or-punish rules (Proposition~\ref{prop:mem1}), commitment without threats, simulated annealing (crosses) and a two-period cycle (star) at $\delta=0.4$. (b) Learner's profit gain and minmax value.}
 \label{fig:theory}
 \end{figure*}
@@ -546,7 +546,7 @@ As noted, Table~\ref{tab:choice} satisfies all five conditions. First, firms are
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.95\columnwidth]{R1_algorithm_choice.pdf}
+\includegraphics[width=0.88\columnwidth]{R1_algorithm_choice.pdf}
 \caption{Endogenous algorithm choice. (a) Replicator dynamics on the $\{Q,R,P\}$ simplex ($\delta=0.95$). The orange dot indicates the unique ESS (87\% planners and 13\% learners). (b) Average industry profit gain for all firms using Q-learning and at the ESS, as a function of $\delta$.}
 \label{fig:choice}
 \end{figure}
