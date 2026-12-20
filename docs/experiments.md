@@ -29,7 +29,7 @@ Use `--workers N` to set the number of processes. Results are reproducible becau
 | Market | logit demand, a = 2, a₀ = 0, μ = 0.25, c = 1, n = 2 | same (`calvano.Config`) |
 | Price grid | 15 prices on [p_N − ξ(p_M − p_N), p_M + ξ(p_M − p_N)], ξ = 0.1 | same |
 | Learning | Q-learning, one-period memory, δ = 0.95, ε-greedy with ε_t = e^(−βt) | same (compiled with numba) |
-| Initial Q | discounted payoff against a uniformly randomising rival | same |
+| Initial Q | discounted payoff against a uniformly randomizing rival | same |
 | Convergence | strategies unchanged for 100,000 periods, cap 10⁹ | same |
 | Sessions | 1,000 per parameter point | same |
 | Outcomes | profit gain Δ over the limit cycle | same |
@@ -97,7 +97,7 @@ Outputs: `results/extension_sessions.csv` (one row per session), `results/extens
 
 | | Firm 1 Δ | Firm 2 Δ | Both Δ |
 |---|---|---|---|
-| Learned strategies (baseline) | 0.849 | 0.849 | 0.849 |
+| Learned strategies (baseline) | 0.849 | 0.850 | 0.849 |
 | X1: firm 1 plays exact best response | **1.340** | **0.082** | 0.711 |
 | X2: firm 1 commits, firm 2 re-learns | **0.026** | **1.209** | 0.618 |
 | C: re-learning only | | | 0.825 |
@@ -127,7 +127,7 @@ Outputs: `results/novelty_*.csv` (per session) and `results/novelty_*_summary.cs
 
 ### Reference results (1,000 sessions each)
 
-**N1: the exploitability test recognises a real equilibrium.** Grim trigger on the price grid (collude at the joint-profit price 1.931, revert forever to the grid Nash price 1.467) is subgame perfect exactly when δ ≥ δ* = 0.395. The test returns exploitability 0 and "subgame perfect" at every δ ≥ δ*, and exploitability > 0 at every δ < δ*. "Always Nash" passes at every δ. The learned Q-strategies (16% exploitable, never subgame perfect) therefore fail a test that real equilibria pass.
+**N1: the exploitability test recognizes a real equilibrium.** Grim trigger on the price grid (collude at the joint-profit price 1.931, revert forever to the lower grid Nash price 1.466; the grid has a second symmetric Nash price at 1.505) is subgame perfect exactly when δ ≥ δ* = 0.395. The test returns exploitability 0 and "subgame perfect" at every δ ≥ δ*, and exploitability > 0 at every δ < δ*. "Always Nash" passes at every δ. The learned Q-strategies (16% exploitable, never subgame perfect) therefore fail a test that real equilibria pass.
 
 **N2: discount factor.** This replicates Calvano et al.'s Figure 3 (Δ = 0.158 at δ = 0.35; they report "a modest 16%"; it rises again at low δ) and adds the equilibrium comparison:
 
@@ -141,7 +141,7 @@ Outputs: `results/novelty_*.csv` (per session) and `results/novelty_*_summary.cs
 
 - For δ between 0.3 and 0.5, the game supports near-monopoly equilibria (Δ ≥ 0.93), yet the learners reach only 0.16–0.21. The fall in collusion as δ falls is **not** explained by a shrinking equilibrium set.
 - At δ = 0 (no future at all), 83% of sessions price **above every equilibrium** (the best stage-game Nash price gives Δ = 0.117).
-- Exploitability grows with δ, from 1% to 16–18%, and the two equilibrium tests move in opposite directions: the share passing Calvano et al.'s on-path test rises with δ, while the share of Nash equilibria on the cycle falls to 0.3%. No session passes the SPE test at any δ.
+- Exploitability grows with δ, from 1% to 16–18%, and the two equilibrium tests move in opposite directions: the share passing Calvano et al.'s on-path test broadly rises with δ (peaking at 0.53 at δ = 0.9), while the share of Nash equilibria on the cycle falls from 5–10% at δ ≤ 0.4 to 0.3%. No session passes the SPE test at any δ.
 
 **Three equilibrium tests.** The *on-path test* of Calvano et al. only rules out one-period deviations with the firm's own learned strategy as continuation. The *NE test on the cycle* (both firms' exploitability = 0) rules out every deviation, of any length, from every state of the limit cycle. The *SPE test* requires the same from all 225 states. They differ when the learned strategy is sub-optimal off path. At the baseline, 49% of sessions pass the on-path test, at most 0.3% pass the NE test (0.3% in one set of 1,000 seeds, none in another) and none passes the SPE test. In the CSV files the on-path test is the column `nash_on_path` (Calvano et al.'s name for it), the NE test is `exact` or `eta1, eta2 <= 1e-6`, and the SPE test is `spe` or `subgame_perfect`.
 
@@ -157,7 +157,7 @@ Outputs: `results/novelty_*.csv` (per session) and `results/novelty_*_summary.cs
 | Exact best response every 10⁵ periods | 0.745 | 0.843 | 0.794 | 0.39 | 0.161 |
 | Exact best response every 10⁴ periods | 0.824 | 0.769 | 0.797 | 0.79 | **0.401** |
 
-- A fully rational rival that keeps re-optimising does **not** restore competition. Joint profit gain drops only 0.02–0.03 below the control (paired 95% CI ±0.011). With frequent re-optimisation, 40% of sessions end in a Nash equilibrium on the cycle, with mean Δ = 0.81, against 1.3% for two Q-learners. The hybrid dynamics find collusive **equilibria**, whereas two Q-learners find exploitable non-equilibria.
+- A fully rational rival that keeps re-optimizing does **not** restore competition. Joint profit gain drops only 0.02–0.03 below the control (paired 95% CI ±0.011). With frequent re-optimization, 40% of sessions end in a Nash equilibrium on the cycle, with mean Δ = 0.81, against 1.3% for two Q-learners. The hybrid dynamics often find collusive **equilibria**, whereas two Q-learners find exploitable non-equilibria.
 - Committing to a one-time exploit backfires (rival 0.02), as in the extension.
 - A simple myopic rival ends up as a price follower. In 999 of 1,000 sessions, the learner learns to lead with a high price (1.699), the myopic firm undercuts (1.583), and the follower earns 5× more. Prices stay well above Nash (joint Δ = 0.51).
 
@@ -200,7 +200,7 @@ An *exact optimizer* computes its dynamic-programming best response to the rival
 | Q vs Q | 0.85 | 1.79 | 0.85 | 0.85 | ≤ 0.3% | 15.9% |
 | Q vs reactive optimizer (K = 10⁴) | 0.71 | 1.71 | 0.72 | 0.71 | 65% | 2.9% |
 | Q vs planning optimizer | 0.86 | 1.85 | −0.03 | 1.74 | – | 0 |
-| Optimizer vs optimizer | 0.14 | near Nash | – | – | 99.7% | 0 |
+| Optimizer vs optimizer | 0.14 | 1.51 | – | – | 99.7% | 0 |
 
 Nash price 1.473, monopoly (joint-profit) price 1.925. Against the planning optimizer the learner plays an exact best response in every session; the optimizer commits instead of best-responding, so the NE column does not apply. Exploiting a frozen Q-learner optimally keeps the mean price at 1.78: the optimizer earns 1.34 and the learner 0.08, a joint gain of 0.71 (the learner's figure is 0.10 when averaged over which of the two firms is exploited, as in `pilot_coercion.csv`). Consumer surplus per period (logit log-sum, up to a constant) rises from 0.434 to 0.463 (paired difference 0.029 ± 0.005), about a tenth of the way to the competitive level 0.715.
 
@@ -255,7 +255,7 @@ All runs converged. Starting point of the Q-learner (`pilot_scratch_init.csv`): 
 ### Conclusions
 
 1. **Extortion by a planning optimizer.** Exact compliance and return conditions for match-or-punish and match–punish–exit rules, verified for every rule in both families; extortion holds for both learners and raises prices.
-2. **At δ = 0.95 and with Q-learners, prices approach the competitive level only when both firms optimize.** Holds in all six markets. Exceptions: at low δ (≤ 0.45) a learner facing a reactive optimizer also ends near the stage Nash equilibrium (at δ = 0, at a grid Nash price in all 300 sessions), and an actor-critic from a flat start is driven to competition.
+2. **At δ = 0.95 and with Q-learners, prices approach the competitive level only when both firms are reactive optimizers.** Holds in all six markets. Exceptions: at low δ (≤ 0.45) a learner facing a reactive optimizer also ends near the stage Nash equilibrium (at δ = 0, at a grid Nash price in all 300 sessions), and an actor-critic from a flat start is driven to competition.
 3. **Deterrence on demand.** Holds for Q-learning in all markets and from both starting points. For actor-critic it depends on the starting point.
 
 ### Result files
@@ -294,10 +294,26 @@ python src/revision.py explore --grids 15 25 --sessions 300
 python src/revision.py explore --grids 50 --sessions 200
 ```
 
-1. **Self-confirming beliefs (`beliefs`, Section V):** Compares each learner's converged *Q*-values with true values against its rival's final policy across 1,000 Q-vs-Q sessions. On the cycle, every *Q*-value is within 1% of the truth in 97.3% of sessions; off the cycle, the first move of the best deviation is undervalued in all 999 sessions with a profitable deviation (median −17.5%, true deviation gain +16.8%); the remaining session (seed 387) is a Nash equilibrium on its cycle. The column `sce_margin` is the formal test of self-confirming equilibrium: each firm believes that its rival follows its learned play on the cycle and answers any deviation with the minmax price forever. Following the cycle is optimal against that belief, at every cycle state and for both firms, in 1,000 of 1,000 sessions (smallest margin 11.7% of the path value).
+1. **Self-confirming beliefs (`beliefs`, Section V):** Compares each learner's converged *Q*-values with true values against its rival's final policy across 1,000 Q-vs-Q sessions. On the cycle, every *Q*-value is within 1% of the truth in 97.3% of sessions; off the cycle, the first move of the best deviation is undervalued in all 999 sessions with a profitable deviation (median −17.5%, true deviation gain +16.8%; greedy play alone implies 14.4%, see `checks.py floor`); the remaining session (seed 387) is a Nash equilibrium on its cycle. The column `sce_margin` is the formal test of whether play can be rationalized as a self-confirming equilibrium (a weak requirement, see `checks.py sce`): each firm believes that its rival follows its learned play on the cycle and answers any deviation with the minmax price forever. Following the cycle is optimal against that belief, at every cycle state and for both firms, in 1,000 of 1,000 sessions (smallest margin 11.7% of the path value).
 2. **Observability (`observe`, Table VII, Section VI):** Replaces full-policy inspection by price-only inference (`last` price seen, recency-weighted `mode0.8`, conditional fictitious play `fp0.9` and `fp`). Joint collusion weakens yet survives (0.434–0.708), while the coercion index drops from 0.721 to at most 0.271 and the NE share from 65.4% to at most 29.9%.
-3. **Unfamiliar rivals (`deter`, Fig. 3a, Section VI):** Freezes self-trained and optimizer-trained learners (trained at δ = 0.95) and tests exact optimizers with rival discount factors δ ∈ [0, 0.99] from the competitive state. Optimizer-trained learners preserve deterrence (e.g. 0.603 vs 0.064 at rival δ = 0.80; 0.436 vs 0.073 at δ = 0.60; flat-price no-threat benchmark 0.104).
+3. **Unfamiliar rivals (`deter`, Fig. 3a, Section VI):** Freezes self-trained and optimizer-trained learners (trained at δ = 0.95) and tests exact optimizers with rival discount factors δ ∈ [0, 0.99] from the competitive state. Optimizer-trained learners keep their deterrent against patient rivals (0.603 vs 0.064 at rival δ = 0.80; 0.436 vs 0.073 at δ = 0.60). It fades as the rival becomes less patient (0.283 at δ = 0.40, 0.141 at δ = 0.20, 0.042 at δ = 0). Benchmark without threats (the learner charges its mean price in every state and the rival best-responds): 0.104.
 4. **Equal exploration on finer grids (`explore`, Fig. 3b, Section VI):** Scales β (and *K* proportionally) so that ν = (*m* − 1)² / [*m*⁵(1 − e^(−3β))] = 21.51 matches the 15-price baseline. Two-learner collusion remains high (0.881 at 25 prices, 0.865 at 50, vs 0.807 and 0.708 with β fixed), while 0% of Q-vs-Q sessions pass the NE test.
 5. **General LP bound for any commitment (`bound`, Proposition 2, Section VII):** Solves the linear-programming upper bound *Ū*(δ) over all deterministic commitments (any memory, constant or cyclic) and searches short cycles of length ≤ 8 enforced by grim extortion, attaining 96.3–99.9% of *Ū*(δ) across δ ∈ [0.20, 0.95] (*Ū*(0.40) = 1.204, 3-cycle 1.179; *Ū*(0.95) = 1.761, 1-memory rule 1.745).
-6. **Evolutionary algorithm-choice game (`choice`, Table XII, Proposition 4 & Fig. 5, Section IX):** Evaluates the 3 × 3 symmetric population game over {*Q*, *R*, *P*} across δ ∈ {0.4, 0.5, 0.65, 0.8, 0.95}. At δ = 0.95, *R* is eliminated and (*Q*, *P*) = (13.3%, 86.7%) is the unique ESS and global interior attractor of the replicator dynamics, reducing mean profit gain from 0.839 to 0.085 and raising consumer surplus from 0.439 to 0.670.
-7. **Robustness of the stable population (`robust`, Section IX):** Bootstraps the payoff matrix over sessions (planner share 86.65–86.84%, mean gain 0.083–0.086; the conditions of Proposition 4 hold in all 10,000 resamples) and adds a fourth algorithm, forgiving price matching at the joint-profit price, *E*(13,13,0,0). It earns 1.00 against a learner, a reactive optimizer and itself, and −0.62 against a planner, so it would earn −0.40 in the stable population and cannot enter; a population that already uses it is also evolutionarily stable.
+6. **Evolutionary algorithm-choice game (`choice`, Table XII, Proposition 4 & Fig. 5, Section IX):** Evaluates the 3 × 3 symmetric population game over {*Q*, *R*, *P*} across δ ∈ {0.4, 0.5, 0.65, 0.8, 0.95}. At δ = 0.95, *R* is eliminated and (*Q*, *P*) = (13.3%, 86.7%) is the unique ESS and global interior attractor of the replicator dynamics, reducing mean profit gain from 0.839 to 0.085 and raising consumer surplus from 0.439 to 0.670. The low average comes from planners punishing each other at the lowest grid price (75% of matches), not from competitive pricing. Proposition 4's conditions hold at every δ tested except 0.8, where A_QQ = 0.501 < A_RQ = 0.511; there the unique ESS (79.1% *P*, 20.4% *Q*, 0.45% *R*) is found numerically.
+7. **Robustness of the stable population (`robust`, Section IX):** Bootstraps the payoff matrix over sessions (planner share 86.65–86.84%, mean gain 0.083–0.086, sampling error only: see `checks.py grid` for the dependence on the price grid; the conditions of Proposition 4 hold in all 10,000 resamples) and adds a fourth algorithm, forgiving price matching at the joint-profit price, *E*(13,13,0,0). It earns 1.00 against a learner, a reactive optimizer and itself, and −0.62 against a planner, so it would earn −0.40 in the stable population and cannot enter; a population that already uses it is also evolutionarily stable.
+
+## Supporting checks (`checks.py`)
+
+`src/checks.py` supports the interpretation of results in Sections V, VII and IX (`results/checks_*.csv`; all at δ = 0.95 unless stated):
+
+```bash
+python src/checks.py sce      # self-confirming condition on 10,000 random policy pairs (seconds)
+python src/checks.py floor    # undervaluation implied by greedy play alone, from results/revision_beliefs.csv (seconds)
+python src/checks.py grim     # one-period-memory grim rule vs U(δ) at six δ (seconds)
+python src/checks.py grid     # algorithm-choice game at ξ = 0.1, 0.5, 1; 1,000 sessions per learner pairing (about 7 min on 2 cores)
+```
+
+1. **`sce`:** 91.2% of random policy pairs satisfy the self-confirming condition, so passing it is weak evidence about learning.
+2. **`floor`:** with exact on-path values, greedy play alone implies a median undervaluation of 14.4% of the best deviation (observed: 17.5%).
+3. **`grim`:** a rule that never leaves the minmax price attains *U*(δ) from the target state at all six δ, but earns less on average over the 225 initial states (e.g. 1.515 vs 1.745 at δ = 0.95).
+4. **`grid`:** the stable planner share is 86.6% at ξ = 0.1 (independent seeds; 86.7% in Table XII), 59.1% at ξ = 0.5 and 43.1–84.5% at ξ = 1, where several planner rules are equally profitable against a best-responding follower. Reactive optimizers are excluded in every case.
